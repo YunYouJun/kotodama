@@ -8,9 +8,12 @@ export const avatarCDN = {
 }
 
 /**
- * 根据邮件地址获取头像
- * @param email
+ * Resolve Gravatar-compatible avatar URL by email or hash.
  */
-export function getAvatarUrl(email: string, size = 40, host: keyof (typeof avatarCDN) = 'cravatar') {
-  return `${avatarCDN[host]}${email.includes('@') ? md5(email) : email}?s=${size}&r=G&d=`
+export function getAvatarUrl(email = '', size = 40, host: keyof (typeof avatarCDN) = 'cravatar') {
+  const normalized = (email || '').trim()
+  const hash = normalized.includes('@')
+    ? md5(normalized)
+    : normalized
+  return `${avatarCDN[host]}${hash}?s=${size}&r=G&d=`
 }

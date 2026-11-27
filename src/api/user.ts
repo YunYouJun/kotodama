@@ -1,4 +1,5 @@
 import type { WalineResponse } from './waline'
+import type { BoundSession } from '~/composables/axios'
 import { $axios } from '~/composables/axios'
 
 export interface CommentUserInfo {
@@ -26,15 +27,25 @@ export interface UserProfile extends BaseUserInfo {
 
 /**
  * 更新用户信息
- * @param user
  */
-export async function updateUser(user: Partial<UserProfile>): Promise<WalineResponse<null>> {
-  return $axios.put('/user', user)
+export async function updateUser(
+  user: Partial<UserProfile>,
+  boundSession?: BoundSession,
+): Promise<WalineResponse<null>> {
+  return $axios.put('/user', user, boundSession
+    ? { boundSession }
+    : undefined)
 }
 
 /**
  * 获取用户信息
  */
-export async function getUserInfo(): Promise<WalineResponse<UserInfo>> {
-  return $axios.get('/token')
+export async function getUserInfo(
+  boundSession?: BoundSession,
+  signal?: AbortSignal,
+): Promise<WalineResponse<UserInfo>> {
+  return $axios.get('/token', {
+    boundSession,
+    signal,
+  })
 }

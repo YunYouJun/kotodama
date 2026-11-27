@@ -1,9 +1,14 @@
-declare interface Window {
-  // extend the window
-  Waline: any
+declare interface GrecaptchaV3 {
+  ready: (callback: () => void) => void
+  execute: (siteKey: string, options: { action: string }) => Promise<string>
 }
 
-// with unplugin-vue-markdown, markdown files can be treated as Vue components
+declare interface Window {
+  Waline: any
+  grecaptcha?: GrecaptchaV3
+}
+
+// With unplugin-vue-markdown, markdown files can be treated as Vue components
 declare module '*.md' {
   import type { DefineComponent } from 'vue'
 
@@ -18,9 +23,4 @@ declare module '*.vue' {
   export default component
 }
 
-declare module '@waline/client/component' {
-  import type { ComponentOptions } from 'vue'
-
-  const component: ComponentOptions
-  export default component
-}
+declare module '@waline/client/style' {}

@@ -1,5 +1,6 @@
 import type { CommentUserInfo } from './user'
 import type { WalineResponse } from './waline'
+import type { BoundSession } from '~/composables/axios'
 import { $axios } from '~/composables/axios'
 
 export type CommentStatus = 'approved' | 'waiting' | 'spam'
@@ -34,6 +35,9 @@ export type CommentItem = {
   rid: string
   status: CommentStatus
   ua: string
+  addr?: string
+  os?: string
+  browser?: string
   /**
    * 文章链接
    */
@@ -53,13 +57,19 @@ export interface CommentList {
  * 获取评论列表
  * @param params
  */
-export async function getCommentList(params: CommentParams): Promise<CommentList> {
+export async function getCommentList(
+  params: CommentParams,
+  signal?: AbortSignal,
+  boundSession?: BoundSession,
+): Promise<CommentList> {
   return $axios.get('/comment', {
     params: {
       type: 'list',
       ...params.filter,
       page: params.page,
     },
+    boundSession,
+    signal,
   })
 }
 
@@ -71,14 +81,25 @@ export async function replyComment() {
  * 更新评论
  * @param id
  */
-export async function updateComment(id: string, data: Partial<CommentItem>): Promise<WalineResponse<null>> {
-  return $axios.put(`/comment/${id}`, data)
+export async function updateComment(
+  id: string,
+  data: Partial<CommentItem>,
+  boundSession?: BoundSession,
+): Promise<WalineResponse<null>> {
+  return $axios.put(`/comment/${id}`, data, boundSession
+    ? { boundSession }
+    : undefined)
 }
 
 /**
  * 删除评论
  * @param id
  */
-export async function deleteComment(id: string): Promise<WalineResponse<null>> {
-  return $axios.delete(`/comment/${id}`)
+export async function deleteComment(
+  id: string,
+  boundSession?: BoundSession,
+): Promise<WalineResponse<null>> {
+  return $axios.delete(`/comment/${id}`, boundSession
+    ? { boundSession }
+    : undefined)
 }

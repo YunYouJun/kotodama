@@ -1,1 +1,16 @@
-export const markdownWrapperClasses = ['markdown-body', 'el-bg-overlay', 'p-4', 'lt-md:px-2', 'm-auto', 'text-left', 'max-w-800px']
+export const markdownWrapperClasses = [
+  'markdown-body',
+  'prose',
+  'mx-auto',
+  'my-6',
+  'w-full',
+  'max-w-[var(--ylf-layout-reading,720px)]',
+  'rounded-ylf-lg',
+  'border',
+  'border-border',
+  'bg-surface',
+  'p-6',
+  'sm:p-8',
+  'text-left',
+  'shadow-control',
+]

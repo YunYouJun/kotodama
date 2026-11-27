@@ -1,8 +1,22 @@
 button:
   about: 关于
   back: 返回
+  cancel: 取消
+  clear: 清空
+  close: 关闭
+  confirm: 确认
+  delete: 删除
+  exit_edit: 退出编辑
+  github: GitHub
   go: 确定
+  hide_password: 隐藏密码
   home: 首页
+  next_page: 下一页
+  prev_page: 上一页
+  refresh: 刷新
+  reply: 回复
+  reset_filter: 重置筛选
+  show_password: 显示密码
   toggle_dark: 切换深色模式
   toggle_langs: 切换语言
 
@@ -24,33 +38,69 @@ intro:
   aka: 也叫
 not-found: 未找到页面
 
+home:
+  badge: 纯静态 Waline 管理后台
+  hero_title: Kotodama · 言灵
+  hero_subtitle: 无需独立部署后端服务，轻量接入你的 Waline 实例，随时随地优雅审核、编辑与回复每一条评论。
+  waline_compat: 适配 Waline 评论接口
+  feature_static_title: 纯静态部署
+  feature_static_desc: 基于 Vite SSG 生成静态页面，直接托管于 Vercel、Netlify 或 Cloudflare Pages，零服务端运维成本。
+  feature_manage_title: 高效评论工作台
+  feature_manage_desc: 支持按状态与归属筛选、关键字防抖检索、Markdown 实时预览与内联编辑，一键完成审核或回复。
+  feature_theme_title: 云乐坊晴空设计
+  feature_theme_desc: 全面采用晴空蓝与夜空暗色语义体系，兼顾桌面端表格阅读与移动端 44px 触控体验。
+  learn_more: 了解更多
+
 placeholder:
   server_url: Waline 服务端地址，如 https://waline.xx.xx
-  recaptcha_v3_key: Recaptcha V3 Key 客户端密钥
+  recaptcha_v3_key: reCAPTCHA V3 Key 客户端密钥
   email: 邮箱
   nickname: 昵称
   username: 用户名
   password: 密码
-  search: 搜索当前页
-  keyword: 搜索关键字
+  search: 过滤当前页评论…
+  keyword: 搜索全部评论关键字…
   empty: 还没有相关评论哦～
   edit_content: 编辑内容
 
 login:
   title: 登录
+  subtitle: 连接到你的 Waline 服务端开始管理评论
   message: 下次自动登录
-  use_recaptcha: 使用谷歌验证码
+  use_recaptcha: 使用 Google reCAPTCHA V3
+  switch_to_register: 注册新账号
+  server_url_label: Waline 服务端地址
+  email_label: 邮箱或用户名
+  password_label: 密码
+  recaptcha_key_label: reCAPTCHA V3 客户端密钥
 
 register:
   title: 注册
+  subtitle: 创建你的 Waline 账号并开始体验
+  switch_to_login: 已有账号？去登录
+  server_url_label: Waline 服务端地址
+  nickname_label: 昵称
+  email_label: 邮箱
+  url_label: 个人站点
+  password_label: 密码
+  confirm_password_label: 确认密码
 
 error:
   email: 请输入正确的邮箱地址
   username: 请输入正确的用户名或邮箱
-  password: 密码不能少于六个数字
+  password: 密码不能少于 6 位字符
+  server_url: 请输入有效的服务端地址（以 http:// 或 https:// 开头）
+  url: 请输入有效的站点链接（以 http:// 或 https:// 开头）
 
 dashboard:
   title: 仪表盘
+  subtitle: 审核、编辑与回复来自各页面的评论
+  server: 服务端
+  local_filter: 当前页筛选
+  reply_target: 回复页面
+  empty_hint: 尝试切换状态标签或清空搜索关键字。
+  status_updated: 评论状态已更新
+  page_info: 第 {page} / {total} 页
   author: 发布者
   content: 评论内容
   time: 时间
@@ -80,6 +130,10 @@ message:
   input_password_again: 请再次输入密码
 
 user:
+  subtitle: 管理你的 Waline 个人资料与登录密码
+  email_label: 邮箱
+  role_admin: 管理员
+  role_guest: 宾客
   github: GitHub 用户名
   name: 用户名
   url: 链接（以 http 或 https 开头）
@@ -92,3 +146,13 @@ user:
 title:
   profile: 用户信息
   password: 修改密码
+
+nav:
+  primary: 主导航
+
+theme:
+  label: 主题模式
+  light: 浅色模式
+  dark: 深色模式
+  system: 跟随系统
+  current: 主题模式：{mode}

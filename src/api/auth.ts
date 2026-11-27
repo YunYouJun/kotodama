@@ -1,7 +1,8 @@
 import type { WalineResponse } from './waline'
 import type { UserInfo } from '~/api/user'
-import { $axios } from '~/composables/axios'
+import { $publicAxios } from '~/composables/axios'
 import { useUserStore } from '~/stores/user'
+import { clearWalineClientSession } from '~/utils'
 
 export interface LoginParams {
   email: string
@@ -29,52 +30,38 @@ export interface TokenData {
 }
 
 /**
- * set bearer token authorization for axios
+ * Login against a specific Waline server without mutating shared `$axios` state prematurely.
  */
-export async function setAuthorization(token: string) {
-  if (token)
-    ($axios.defaults.headers as any).Authorization = `Bearer ${token}`
-  else
-    delete ($axios.defaults.headers as any).Authorization
+export async function login(payload: LoginParams, baseURL?: string) {
+  return await $publicAxios.post<LoginParams, WalineResponse<TokenData>>(
+    '/token',
+    payload,
+    baseURL
+      ? { baseURL }
+      : undefined,
+  )
 }
 
 /**
- * 登录
+ * Logout and clear persisted session state atomically.
  */
-export async function login(payload: LoginParams, remember = true) {
-  const res = await $axios.post<LoginParams, WalineResponse<TokenData>>('/token', payload)
-  if (res && res.data && res.data.token) {
-    const resToken = res.data.token
-    setAuthorization(resToken)
-
-    if (window.opener) {
-      window.opener.postMessage(
-        { type: 'userInfo', data: { remember, ...res } },
-        '*',
-      )
-    }
-  }
-  else {
-    setAuthorization('')
-  }
-  return res
-}
-
-/**
- * 退出
- */
-export function logout() {
+export function logout(): void {
   const uStore = useUserStore()
-  uStore.token = ''
-  setAuthorization('')
+  uStore.clearToken()
+  clearWalineClientSession()
 }
 
 export type RegisterParams = Omit<UserInfo, 'github' | 'type'> & { password: string }
 
 /**
- * 注册
+ * Register an account on the target Waline server without stale bearer tokens.
  */
-export async function register(payload: RegisterParams) {
-  const res = await $axios.post<RegisterParams, WalineResponse<TokenData>>('/user', payload)
-  return res
+export async function register(payload: RegisterParams, baseURL?: string) {
+  return await $publicAxios.post<RegisterParams, WalineResponse<TokenData>>(
+    '/user',
+    payload,
+    baseURL
+      ? { baseURL }
+      : undefined,
+  )
 }

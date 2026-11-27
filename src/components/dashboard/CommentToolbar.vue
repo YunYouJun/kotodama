@@ -1,67 +1,111 @@
 <script lang="ts" setup>
-import type { StatusItem } from '~/types'
+import type { CommentStatus } from '~/api/comment'
+import YlfInput from '@yunlefun/vue/components/YlfInput.vue'
+import YlfSegmentedControl from '@yunlefun/vue/components/YlfSegmentedControl.vue'
 import { useCommentStore } from '~/stores/comment'
 
-const { t } = useI18n()
-const comment = useCommentStore()
-const statusItems = computed<StatusItem[]>(() => (
-  [
-    {
-      title: t('status.approved'),
-      value: 'approved',
-      icon: 'i-ri-chat-check-line',
-    },
-    {
-      title: t('status.waiting'),
-      value: 'waiting',
-      icon: 'i-ri-message-line',
-    },
-    {
-      title: t('status.spam'),
-      value: 'spam',
-      icon: 'i-ri-chat-delete-line',
-    },
-  ]
-))
+const localSearch = defineModel<string>('localSearch', { default: '' })
 
-const ownerItems = computed(() => (
-  [
-    {
-      title: t('owner.all'),
-      value: 'all',
-    },
-    {
-      title: t('owner.mine'),
-      value: 'mine',
-    },
-  ]
-))
+const { t } = useI18n()
+const commentStore = useCommentStore()
+
+const statusIcons: Record<CommentStatus, string> = {
+  approved: 'i-ri-chat-check-line',
+  waiting: 'i-ri-message-line',
+  spam: 'i-ri-chat-delete-line',
+}
+
+const statusOptions = computed(() => [
+  {
+    label: t('status.approved'),
+    value: 'approved' as CommentStatus,
+  },
+  {
+    label: t('status.waiting'),
+    value: 'waiting' as CommentStatus,
+    count: commentStore.commentListInfo?.waitingCount,
+  },
+  {
+    label: t('status.spam'),
+    value: 'spam' as CommentStatus,
+    count: commentStore.commentListInfo?.spamCount,
+  },
+])
+
+const ownerOptions = computed(() => [
+  {
+    label: t('owner.all'),
+    value: 'all',
+  },
+  {
+    label: t('owner.mine'),
+    value: 'mine',
+  },
+])
 </script>
 
 <template>
-  <div class="flex justify-between" m="2">
-    <div class="flex items-center justify-center">
-      <el-tooltip v-for="(item, i) in statusItems" :key="i" placement="top" :content="item.title">
+  <div class="border-b border-border bg-surface-inset/70 p-4 space-y-3 sm:px-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <YlfSegmentedControl
+        v-model="commentStore.filter.status"
+        :options="statusOptions"
+        :label="t('dashboard.title')"
+        size="sm"
+      >
+        <template #icon="{ option }">
+          <span :class="statusIcons[option.value]" />
+        </template>
+      </YlfSegmentedControl>
+
+      <YlfSegmentedControl
+        v-model="commentStore.filter.owner"
+        :options="ownerOptions"
+        :label="t('owner.all')"
+        size="sm"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="relative flex items-center">
+        <span class="i-ri-search-line pointer-events-none absolute left-3 text-sm text-fg-subtle" />
+        <YlfInput
+          v-model="commentStore.filter.keyword"
+          size="sm"
+          :aria-label="t('placeholder.keyword')"
+          :placeholder="t('placeholder.keyword')"
+          class="!pl-9 !pr-8"
+        />
         <button
-          class="icon-btn rounded-full p-2 focus:outline-none"
-          m="1"
-          :class="item.value === comment.filter.status ? 'bg-black text-white shadow' : ''"
-          :title="item.title"
-          @click="comment.filter.status = item.value"
+          v-if="commentStore.filter.keyword"
+          type="button"
+          class="absolute right-2 h-6 w-6 inline-flex items-center justify-center rounded-ylf-2xs border-none bg-transparent text-fg-subtle hover:text-fg"
+          :aria-label="t('button.clear')"
+          @click="commentStore.filter.keyword = ''"
         >
-          <div :class="item.icon" />
+          <span class="i-ri-close-line text-sm" />
         </button>
-      </el-tooltip>
+      </div>
+
+      <div class="relative flex items-center">
+        <span class="i-ri-filter-3-line pointer-events-none absolute left-3 text-sm text-fg-subtle" />
+        <YlfInput
+          v-model="localSearch"
+          size="sm"
+          :aria-label="t('placeholder.search')"
+          :placeholder="t('placeholder.search')"
+          class="!pl-9 !pr-8"
+        />
+        <button
+          v-if="localSearch"
+          type="button"
+          class="absolute right-2 h-6 w-6 inline-flex items-center justify-center rounded-ylf-2xs border-none bg-transparent text-fg-subtle hover:text-fg"
+          :aria-label="t('button.clear')"
+          @click="localSearch = ''"
+        >
+          <span class="i-ri-close-line text-sm" />
+        </button>
+      </div>
     </div>
-    <div class="flex items-center justify-center">
-      <el-button-group size="small">
-        <el-button v-for="(item, i) in ownerItems" :key="i" :type="item.value === comment.filter.owner ? 'primary' : ''" @click="comment.filter.owner = item.value">
-          {{ item.title }}
-        </el-button>
-      </el-button-group>
-    </div>
-  </div>
-  <div class="flex justify-between" m="x-1 y-2">
-    <el-input v-model="comment.filter.keyword" class="mx-2" size="small" :placeholder="t('placeholder.keyword')" />
   </div>
 </template>

@@ -1,0 +1,35 @@
+#waline-wrapper .wl-emoji,
+.comment-markdown .wl-emoji {
+  display: inline-block;
+  width: 1rem;
+  margin-inline: 2px;
+  line-height: 1rem;
+  vertical-align: middle;
+}
+
+#waline-wrapper,
+#waline-wrapper [data-waline] {
+  --waline-theme-color: var(--ylf-c-brand);
+  --waline-active-color: var(--ylf-c-brand-hover);
+  --waline-color: var(--ylf-c-text);
+  --waline-bg-color: var(--ylf-c-surface);
+  --waline-bg-color-light: var(--ylf-c-surface-inset);
+  --waline-bg-color-hover: var(--ylf-c-surface-raised);
+  --waline-border-color: var(--ylf-c-border);
+  --waline-disable-bg-color: var(--ylf-c-bg-soft);
+  --waline-disable-color: var(--ylf-c-text-3);
+  --waline-info-bg-color: var(--ylf-c-surface-inset);
+  --waline-info-color: var(--ylf-c-text-2);
+  --waline-font-size: var(--ylf-text-sm);
+}
+
+.dark #waline-wrapper,
+.dark #waline-wrapper [data-waline] {
+  --waline-white: var(--ylf-c-text-on-accent);
+  --waline-light-grey: var(--ylf-c-text-3);
+  --waline-dark-grey: var(--ylf-c-text-2);
+  --waline-bg-color: var(--ylf-c-surface);
+  --waline-bg-color-light: var(--ylf-c-surface-inset);
+  --waline-bg-color-hover: var(--ylf-c-surface-raised);
+  --waline-border-color: var(--ylf-c-border);
+}

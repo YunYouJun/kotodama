@@ -1,15 +1,9 @@
-<script setup lang="ts">
-import { isDark } from '~/composables'
-</script>
-
 <template>
-  <main
-    class="min-h-screen text-center text-gray-700 dark:text-gray-200"
-    bg="cover center no-repeat fixed gradient-to-tl"
-    :class="isDark ? [''] : ['from-blue-50', 'to-gray-200']"
-  >
+  <div class="min-h-screen flex flex-col bg-bg text-fg">
     <BaseHeader />
-    <RouterView />
+    <main class="w-full flex-1">
+      <RouterView />
+    </main>
     <BaseFooter />
-  </main>
+  </div>
 </template>

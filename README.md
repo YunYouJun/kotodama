@@ -15,13 +15,14 @@ kotodama 是一个纯静态的站点，您可以 fork 其自行部署，也可�
 ## Features
 
 - 💬 目前只适配 [Waline](https://github.com/walinejs/waline)（~~未来可能适配更多评论系统，假的~~）
-- ⚡️ [Vue 3](https://github.com/vuejs/vue-next), [Vite 2](https://github.com/vitejs/vite), [pnpm](https://pnpm.js.org/), [element-plus](https://github.com/element-plus/element-plus) - ([vitesse](https://github.com/antfu/vitesse/)) born for future
+- ⚡️ [Vue 3](https://vuejs.org/), [Vite 8](https://vite.dev/), [Vue Router 5](https://router.vuejs.org/), [Pinia 4](https://pinia.vuejs.org/), [UnoCSS](https://unocss.dev/), [pnpm](https://pnpm.io/)
+- 🎨 基于 [YunLeFun Design](https://github.com/YunLeFun/design)（`@yunlefun/ui` & `@yunlefun/vue` + [Reka UI](https://reka-ui.com/)），零 Sass、零重型 UI 库依赖，支持晴空浅色与夜空深色双主题、Vite SSG 预渲染与中英双语切换
 
 ## Waline
 
 - 适配 [Waline](https://github.com/walinejs/waline) 后台管理
-  - 已实现基础的登录、评论预览、翻页、删除功能
-  - Todo: 编辑评论、细节优化、GitHub 登录、批量删除、审核
+  - 已实现：登录 / 注册（支持按需 Google reCAPTCHA v3）、评论状态审核（已通过 / 待审核 / 垃圾）与归属筛选、防抖关键字与当前页检索、Markdown 实时预览与内联编辑、回复、分页、删除二次确认、个人资料与密码修改
+  - Todo: GitHub OAuth 登录、批量操作
 
 > More info see [#552 | Waline](https://github.com/walinejs/waline/issues/552)
 
@@ -40,12 +41,14 @@ cp .env.example .env
 
 ### 自行构建
 
+环境要求：Node.js >= 24.15.0（或 ^22.22.2），pnpm 12。
+
 ```bash
 # 安装依赖
-npm install
+pnpm install
 
 # 构建产物
-npm run build
+pnpm build
 ```
 
 将 `dist` 下的静态文件托管于您的服务器。
@@ -77,6 +80,6 @@ More info see [README.md](https://github.com/YunYouJun/kotodama/blob/main/README
 
 <p align="center">
   <a href="https://sponsors.yunyoujun.cn">
-    <img src='https://fastly.jsdelivr.net/gh/YunYouJun/sponsors/public/sponsors.svg'/>
+    <img src='https://fastly.jsdelivr.net/gh/YunYouJun/sponsors/public/sponsors.svg' alt='Sponsors'/>
   </a>
 </p>

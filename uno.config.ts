@@ -1,23 +1,22 @@
+import { presetYunlefun } from '@yunlefun/ui/unocss'
 import {
   defineConfig,
   presetAttributify,
   presetIcons,
   presetTypography,
-  presetUno,
+  presetWind3,
   transformerDirectives,
   transformerVariantGroup,
 } from 'unocss'
 import { markdownWrapperClasses } from './config'
 
-const safelist: string[] = markdownWrapperClasses.concat([])
+const safelist: string[] = [...markdownWrapperClasses]
 
 export default defineConfig({
-  shortcuts: [
-    ['btn', 'px-4 py-1 rounded inline-block bg-blue-500 text-white cursor-pointer hover:bg-blue-600 disabled:cursor-default disabled:bg-gray-600 disabled:opacity-50'],
-    ['icon-btn', 'w-8 h-8 text-gray-800 dark:text-white inline-flex outline-none border-none bg-transparent justify-center items-center cursor-pointer opacity-75 transition duration-200 rounded-full hover:(text-blue-500)'],
-  ],
+  shortcuts: [],
   presets: [
-    presetUno(),
+    presetWind3(),
+    presetYunlefun(),
     presetAttributify(),
     presetIcons({
       scale: 1.2,

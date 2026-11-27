@@ -1,11 +1,38 @@
-@import './markdown.css';
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--ylf-c-bg);
+  color: var(--ylf-c-text);
+  font-family: var(--ylf-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
 html,
 body,
 #app {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 0;
+}
+
+a {
+  color: var(--ylf-c-brand);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--ylf-c-brand-hover);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 #nprogress {
@@ -13,19 +40,127 @@ body,
 }
 
 #nprogress .bar {
-  background: var(--ko-c-brand);
-
   position: fixed;
-  z-index: 1031;
+  z-index: var(--ylf-z-toast, 120);
   top: 0;
   left: 0;
-
-  opacity: 0.75;
-
   width: 100%;
   height: 2px;
+  background: var(--ylf-c-brand);
+  opacity: 0.85;
 }
 
-.icon-btn {
-  font-size: 0.9em;
+/* Prose & Markdown rendering aligned with YunLeFun tokens */
+.markdown-body.prose,
+.comment-markdown.prose {
+  --un-prose-body: var(--ylf-c-text);
+  --un-prose-headings: var(--ylf-c-text);
+  --un-prose-lead: var(--ylf-c-text-2);
+  --un-prose-links: var(--ylf-c-brand);
+  --un-prose-bold: var(--ylf-c-text);
+  --un-prose-counters: var(--ylf-c-text-3);
+  --un-prose-bullets: var(--ylf-c-text-3);
+  --un-prose-hr: var(--ylf-c-border);
+  --un-prose-quotes: var(--ylf-c-text-2);
+  --un-prose-quote-borders: var(--ylf-c-brand);
+  --un-prose-captions: var(--ylf-c-text-3);
+  --un-prose-kbd: var(--ylf-c-text);
+  --un-prose-code: var(--ylf-c-text);
+  --un-prose-pre-code: var(--ylf-c-text);
+  --un-prose-pre-bg: var(--ylf-c-surface-inset);
+  --un-prose-th-borders: var(--ylf-c-border-strong);
+  --un-prose-td-borders: var(--ylf-c-border);
+}
+
+.markdown-body,
+.comment-markdown {
+  color: var(--ylf-c-text);
+  font-family: var(--ylf-font-body);
+  line-height: var(--ylf-leading-body, 1.75);
+  overflow-wrap: anywhere;
+}
+
+.markdown-body :where(h1, h2, h3, h4),
+.comment-markdown :where(h1, h2, h3, h4) {
+  color: var(--ylf-c-text);
+  font-family: var(--ylf-font-heading);
+  line-height: var(--ylf-leading-heading, 1.25);
+}
+
+.markdown-body :where(p, ul, ol, blockquote, pre, table),
+.comment-markdown :where(p, ul, ol, blockquote, pre, table) {
+  margin-block: 0.75em;
+}
+
+.markdown-body > :first-child,
+.comment-markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body > :last-child,
+.comment-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body a,
+.comment-markdown a {
+  color: var(--ylf-c-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.markdown-body :where(code):not(pre code),
+.comment-markdown :where(code):not(pre code) {
+  padding: 0.15em 0.4em;
+  border-radius: var(--ylf-radius-2xs, 4px);
+  background: var(--ylf-c-surface-inset);
+  font-family: var(--ylf-font-mono);
+  font-size: 0.875em;
+}
+
+.markdown-body pre,
+.comment-markdown pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid var(--ylf-c-border);
+  border-radius: var(--ylf-radius-sm, 10px);
+  background: var(--ylf-c-surface-inset);
+  font-family: var(--ylf-font-mono);
+  font-size: 0.875rem;
+}
+
+.markdown-body blockquote,
+.comment-markdown blockquote {
+  margin-inline: 0;
+  padding: 0.25rem 1rem;
+  border-left: 3px solid var(--ylf-c-brand);
+  background: var(--ylf-c-surface-raised);
+  border-radius: 0 var(--ylf-radius-xs, 6px) var(--ylf-radius-xs, 6px) 0;
+  color: var(--ylf-c-text-2);
+}
+
+.markdown-body hr,
+.comment-markdown hr {
+  border: none;
+  border-top: 1px solid var(--ylf-c-border);
+  margin-block: 1.5rem;
+}
+
+/* Shiki dual-theme support */
+.shiki,
+.shiki span {
+  color: var(--shiki-light) !important;
+  background-color: transparent !important;
+}
+
+html.dark .shiki,
+html.dark .shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

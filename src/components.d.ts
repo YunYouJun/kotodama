@@ -11,7 +11,13 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
-    BaseAside: typeof import('./components/base/BaseAside.vue')['default']
+    AppConfirmPopover: typeof import('./components/ui/AppConfirmPopover.vue')['default']
+    AppField: typeof import('./components/ui/AppField.vue')['default']
+    AppPagination: typeof import('./components/ui/AppPagination.vue')['default']
+    AppPasswordInput: typeof import('./components/ui/AppPasswordInput.vue')['default']
+    AppTextarea: typeof import('./components/ui/AppTextarea.vue')['default']
+    AppThemeSwitcher: typeof import('./components/ui/AppThemeSwitcher.vue')['default']
+    AppToaster: typeof import('./components/ui/AppToaster.vue')['default']
     BaseFooter: typeof import('./components/base/BaseFooter.vue')['default']
     BaseHeader: typeof import('./components/base/BaseHeader.vue')['default']
     CommentControl: typeof import('./components/dashboard/CommentControl.vue')['default']

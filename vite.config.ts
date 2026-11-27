@@ -7,28 +7,19 @@ import Unocss from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import Markdown from 'unplugin-vue-markdown/vite'
-// import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
-import { VueRouterAutoImports } from 'unplugin-vue-router'
-import VueRouter from 'unplugin-vue-router/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import VueDevTools from 'vite-plugin-vue-devtools'
-import Layouts from 'vite-plugin-vue-layouts'
+import Layouts from 'vite-plugin-vue-layouts-next'
 import generateSitemap from 'vite-ssg-sitemap'
-import { markdownWrapperClasses } from './config'
-
-const colors = ['blue', 'green', 'red']
-
-const safelist = ['hover:bg-opacity-20']
-colors.forEach((color) => {
-  safelist.push(`hover:text-${color}-500`)
-  safelist.push(`hover:bg-${color}-500`)
-})
+import { VueRouterAutoImports } from 'vue-router/unplugin'
+import VueRouter from 'vue-router/vite'
+import { markdownWrapperClasses } from './config/index'
 
 export default defineConfig({
   resolve: {
     alias: {
-      '~/': `${path.resolve(__dirname, 'src')}/`,
+      '~/': `${path.resolve(import.meta.dirname, 'src')}/`,
     },
   },
   plugins: [
@@ -36,64 +27,48 @@ export default defineConfig({
       include: [/\.vue$/, /\.md$/],
     }),
 
-    // https://github.com/posva/unplugin-vue-router
     VueRouter({
       extensions: ['.vue', '.md'],
       dts: 'src/typed-router.d.ts',
     }),
 
-    // https://github.com/JohnCampionJr/vite-plugin-vue-layouts
     Layouts(),
 
-    // https://github.com/antfu/unplugin-auto-import
     AutoImport({
       imports: [
         'vue',
         'vue-i18n',
-        '@vueuse/head',
         '@vueuse/core',
         VueRouterAutoImports,
         {
-          'vue-router/auto': ['useLink'],
+          '@unhead/vue': ['useHead', 'useSeoMeta'],
+          'vue-router': ['useLink'],
         },
       ],
       dts: 'src/auto-imports.d.ts',
     }),
 
-    // https://github.com/antfu/unplugin-vue-components
     Components({
-      // allow auto load markdown components under `./src/components/`
       extensions: ['vue', 'md'],
-      // allow auto import and register components used in markdown
       include: [/\.vue$/, /\.vue\?vue/, /\.md$/],
-
-      // custom resolvers
-      // resolvers: [
-      //   // see src/modules/element.ts
-      //   // ElementPlusResolver({
-      //   //   importStyle: "sass",
-      //   // }),
-      // ],
-
       dts: 'src/components.d.ts',
     }),
 
-    // https://github.com/antfu/unocss
-    // see uno.config.ts for config
     Unocss(),
 
     Markdown({
       wrapperClasses: markdownWrapperClasses,
       headEnabled: true,
-      async markdownItSetup(md) {
-        md.use(LinkAttributes, {
+      async markdownSetup(md) {
+        const use = md.use.bind(md) as (plugin: unknown, options?: unknown) => void
+        use(LinkAttributes, {
           matcher: (link: string) => /^https?:\/\//.test(link),
           attrs: {
             target: '_blank',
             rel: 'noopener',
           },
         })
-        md.use(await Shiki({
+        use(await Shiki({
           defaultColor: false,
           themes: {
             light: 'vitesse-light',
@@ -103,14 +78,14 @@ export default defineConfig({
       },
     }),
 
-    // https://github.com/antfu/vite-plugin-pwa
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'robots.txt', 'safari-pinned-tab.svg'],
       manifest: {
         name: 'Kotodama',
         short_name: '言灵',
-        theme_color: '#ffffff',
+        theme_color: '#2563eb',
+        background_color: '#f8fafc',
         icons: [
           {
             src: '/pwa-192x192.png',
@@ -132,14 +107,14 @@ export default defineConfig({
       },
     }),
 
-    // https://github.com/intlify/bundle-tools/tree/main/packages/vite-plugin-vue-i18n
     VueI18n({
       runtimeOnly: true,
       compositionOnly: true,
-      include: [path.resolve(__dirname, 'locales/**')],
+      include: [
+        path.resolve(import.meta.dirname, 'locales/**'),
+      ],
     }),
 
-    // https://github.com/webfansplz/vite-plugin-vue-devtools
     VueDevTools(),
   ],
 
@@ -147,11 +122,9 @@ export default defineConfig({
     include: [
       'axios',
       'md5',
-      'vue-recaptcha',
     ],
   },
 
-  // https://github.com/antfu/vite-ssg
   ssgOptions: {
     script: 'async',
     formatting: 'minify',
@@ -164,7 +137,12 @@ export default defineConfig({
   },
 
   ssr: {
-    // TODO: workaround until they support native ESM
-    noExternal: ['workbox-window', /vue-i18n/],
+    noExternal: [
+      'workbox-window',
+      /vue-i18n/,
+      '@yunlefun/vue',
+      'reka-ui',
+      '@waline/client',
+    ],
   },
 })

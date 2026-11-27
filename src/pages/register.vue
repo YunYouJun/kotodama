@@ -1,16 +1,25 @@
 <script lang="ts" setup>
-import { ElMessage } from 'element-plus'
+import YlfButton from '@yunlefun/vue/components/YlfButton.vue'
+import YlfCard from '@yunlefun/vue/components/YlfCard.vue'
+import YlfInput from '@yunlefun/vue/components/YlfInput.vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { register } from '~/api/auth'
-import { $axios } from '~/composables/axios'
+import { toast } from '~/composables/toast'
 import { useUserStore } from '~/stores/user'
-import { useCheckPass, validUsername } from '~/utils/validate'
+import {
+  normalizeServerUrl,
+  validateConfirmPassword,
+  validateEmail,
+  validatePassword,
+  validateServerUrl,
+  validateUrl,
+} from '~/utils/validate'
 
 const router = useRouter()
 const { t } = useI18n()
-
 const uStore = useUserStore()
+
 const loading = ref(false)
 const registerForm = reactive({
   serverURL: uStore.serverURL,
@@ -21,173 +30,226 @@ const registerForm = reactive({
   url: '',
 })
 
-const registerFormEl = ref()
-const emailEl = ref()
-const passwordEl = ref()
+const errors = reactive({
+  serverURL: '',
+  email: '',
+  url: '',
+  password: '',
+  checkPass: '',
+})
 
-// @ts-expect-error: Used in template
-const serverURLEl = ref<HTMLInputElement>()
-// @ts-expect-error: Used in template
-const displayNameEl = ref<HTMLInputElement>()
-// @ts-expect-error: Used in template
-const urlEl = ref<HTMLInputElement>()
-
-function validateUsername(_rule: any, value: string, callback: (error?: Error) => void) {
-  if (!validUsername(value))
-    callback(new Error(t('error.username')))
-  else
-    callback()
-}
-
-const { validatePass, validatePass2 } = useCheckPass(registerFormEl, registerForm)
-
-const registerRules = {
-  email: [{ required: true, trigger: 'blur', validator: validateUsername }],
-  password: [{ required: true, trigger: 'blur', validator: validatePass }],
-  checkPass: [{ required: true, trigger: 'blur', validator: validatePass2 }],
-  url: [{ required: true, trigger: 'blur' }],
+function focusById(id: string) {
+  document.getElementById(id)?.focus()
 }
 
 onMounted(() => {
-  if (registerForm.email === '')
-    emailEl.value.focus()
-  else if (registerForm.password === '')
-    passwordEl.value.focus()
+  if (!registerForm.email)
+    focusById('register-email')
+  else if (!registerForm.password)
+    focusById('register-password')
 })
 
-/**
- * 处理注册逻辑
- */
-function handleRegister() {
-  registerFormEl.value.validate(async (valid: boolean) => {
-    if (valid) {
-      $axios.defaults.baseURL = registerForm.serverURL
+function validateForm(): boolean {
+  errors.serverURL = validateServerUrl(registerForm.serverURL, t)
+  errors.email = validateEmail(registerForm.email, t)
+  errors.url = validateUrl(registerForm.url, t, true)
+  errors.password = validatePassword(registerForm.password, t)
+  errors.checkPass = validateConfirmPassword(registerForm.password, registerForm.checkPass, t)
+  return !errors.serverURL && !errors.email && !errors.url && !errors.password && !errors.checkPass
+}
 
-      loading.value = true
+async function handleRegister(): Promise<void> {
+  if (loading.value)
+    return
 
-      try {
-        const { serverURL, checkPass, ...payload } = registerForm
-        const res = await register(payload)
-        // 1000 USER_EXIST
-        if (res && res.errno !== 1000) {
-          ElMessage.success({
-            message: t('message.register_success'),
-            showClose: true,
-          })
-          router.push('/login')
-        }
-      }
-      catch {
-        // token.value = ''
-      }
+  if (!validateForm())
+    return
 
-      loading.value = false
+  const serverURL = normalizeServerUrl(registerForm.serverURL)
+  loading.value = true
+
+  try {
+    const res = await register({
+      display_name: registerForm.display_name.trim(),
+      email: registerForm.email.trim(),
+      url: registerForm.url.trim(),
+      password: registerForm.password,
+    }, serverURL)
+
+    if (res && res.errno === 0) {
+      toast.success(t('message.register_success'))
+      await router.push('/login')
     }
-  })
+    else if (res && !res.errmsg) {
+      toast.error(`${res.errno
+        ? `${res.errno}: `
+        : ''}${t('message.load_error')}`)
+    }
+  }
+  catch {
+    // Handled by axios interceptor
+  }
+  finally {
+    loading.value = false
+  }
 }
 </script>
 
 <template>
-  <main class="m-auto max-w-300px">
-    <div class="register-container">
-      <el-form
-        ref="registerFormEl"
-        :model="registerForm"
-        :rules="registerRules"
-        status-icon
-        autocomplete="on"
-        label-position="left"
-      >
-        <div class="title-container">
-          <h2 text="2xl" p="10">
-            {{ t('register.title') }}
-          </h2>
+  <section class="mx-auto max-w-md px-4 py-10 sm:py-14">
+    <YlfCard :hoverable="false" class="space-y-6">
+      <div class="text-center space-y-1.5">
+        <div class="mx-auto mb-3 h-11 w-11 flex items-center justify-center rounded-ylf-sm bg-brand-soft text-brand">
+          <span class="i-ri-user-add-line text-xl" />
         </div>
+        <h1 class="text-2xl text-fg font-bold font-heading">
+          {{ t('register.title') }}
+        </h1>
+        <p class="text-sm text-fg-muted">
+          {{ t('register.subtitle') }}
+        </p>
+      </div>
 
-        <el-form-item prop="serverURL" required>
-          <el-input
-            ref="serverURLEl"
+      <form class="space-y-4" novalidate @submit.prevent="handleRegister">
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="loading" />
+
+        <AppField
+          id="register-server-url"
+          v-slot="{ describedBy }"
+          :label="t('register.server_url_label')"
+          :error="errors.serverURL"
+          required
+        >
+          <YlfInput
+            id="register-server-url"
             v-model="registerForm.serverURL"
-            :placeholder="t('placeholder.server_url')"
             name="serverURL"
-            type="text"
-            autocomplete="on"
+            type="url"
+            autocomplete="url"
+            required
+            :aria-describedby="describedBy"
+            :placeholder="t('placeholder.server_url')"
+            :invalid="Boolean(errors.serverURL)"
+            @input="errors.serverURL = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="display_name">
-          <el-input
-            ref="displayNameEl"
+        <AppField
+          id="register-display-name"
+          :label="t('register.nickname_label')"
+        >
+          <YlfInput
+            id="register-display-name"
             v-model="registerForm.display_name"
-            :placeholder="t('placeholder.nickname')"
             name="display_name"
             type="text"
-            autocomplete="on"
+            autocomplete="nickname"
+            :placeholder="t('placeholder.nickname')"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="email">
-          <el-input
-            ref="emailEl"
+        <AppField
+          id="register-email"
+          v-slot="{ describedBy }"
+          :label="t('register.email_label')"
+          :error="errors.email"
+          required
+        >
+          <YlfInput
+            id="register-email"
             v-model="registerForm.email"
-            :placeholder="t('placeholder.email')"
             name="email"
-            type="text"
-            autocomplete="on"
+            type="email"
+            autocomplete="email"
+            required
+            :aria-describedby="describedBy"
+            :placeholder="t('placeholder.email')"
+            :invalid="Boolean(errors.email)"
+            @input="errors.email = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="url">
-          <el-input
-            ref="urlEl"
+        <AppField
+          id="register-url"
+          v-slot="{ describedBy }"
+          :label="t('register.url_label')"
+          :error="errors.url"
+          required
+        >
+          <YlfInput
+            id="register-url"
             v-model="registerForm.url"
-            :placeholder="t('user.url')"
             name="url"
-            type="text"
-            autocomplete="on"
+            type="url"
+            autocomplete="url"
+            required
+            :aria-describedby="describedBy"
+            :placeholder="t('user.url')"
+            :invalid="Boolean(errors.url)"
+            @input="errors.url = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="password">
-          <el-input
-            ref="passwordEl"
+        <AppField
+          id="register-password"
+          v-slot="{ describedBy }"
+          :label="t('register.password_label')"
+          :error="errors.password"
+          required
+        >
+          <AppPasswordInput
+            id="register-password"
             v-model="registerForm.password"
+            name="password"
+            autocomplete="new-password"
+            required
+            :aria-describedby="describedBy"
             :placeholder="t('placeholder.password')"
-            name="password"
-            type="password"
-            autocomplete="on"
-            show-password
+            :invalid="Boolean(errors.password)"
+            @update:model-value="errors.password = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="checkPassword">
-          <el-input
-            ref="passwordEl"
-            v-model="registerForm.password"
+        <AppField
+          id="register-check-pass"
+          v-slot="{ describedBy }"
+          :label="t('register.confirm_password_label')"
+          :error="errors.checkPass"
+          required
+        >
+          <AppPasswordInput
+            id="register-check-pass"
+            v-model="registerForm.checkPass"
+            name="checkPass"
+            autocomplete="new-password"
+            required
+            :aria-describedby="describedBy"
             :placeholder="t('message.input_password_again')"
-            name="password"
-            type="password"
+            :invalid="Boolean(errors.checkPass)"
+            @update:model-value="errors.checkPass = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item>
-          <el-button
-            type="primary"
-            class="block w-full"
+        <div class="pt-2">
+          <YlfButton
+            variant="primary"
+            block
             :loading="loading"
             @click="handleRegister"
           >
             {{ t('button.register') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
+          </YlfButton>
+        </div>
+      </form>
 
-      <div class="flex justify-between">
-        <router-link to="/login">
-          <el-button>{{ t('button.login') }}</el-button>
-        </router-link>
+      <div class="flex items-center justify-between border-t border-border pt-4">
+        <RouterLink v-slot="{ href, navigate }" custom to="/login">
+          <YlfButton tag="a" :href="href" variant="ghost" size="sm" @click="navigate">
+            {{ t('register.switch_to_login') }}
+          </YlfButton>
+        </RouterLink>
         <WithGithub />
       </div>
-    </div>
-  </main>
+    </YlfCard>
+  </section>
 </template>

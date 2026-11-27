@@ -1,8 +1,22 @@
 button:
   about: About
   back: Back
+  cancel: Cancel
+  clear: Clear
+  close: Close
+  confirm: Confirm
+  delete: Delete
+  exit_edit: Exit editing
+  github: GitHub
   go: GO
+  hide_password: Hide password
   home: Home
+  next_page: Next page
+  prev_page: Previous page
+  refresh: Refresh
+  reply: Reply
+  reset_filter: Reset filters
+  show_password: Show password
   toggle_dark: Toggle dark mode
   toggle_langs: Change languages
 
@@ -24,29 +38,69 @@ intro:
   aka: Also known as
 not-found: Not found
 
+home:
+  badge: Static Waline Admin Workspace
+  hero_title: Kotodama
+  hero_subtitle: Connect directly to your Waline server with zero backend overhead. Moderate, edit, and reply to comments from anywhere.
+  waline_compat: Compatible with Waline Comment API
+  feature_static_title: Pure Static Hosting
+  feature_static_desc: Pre-rendered with Vite SSG and ready for Vercel, Netlify, or Cloudflare Pages with zero server maintenance.
+  feature_manage_title: Focused Moderation
+  feature_manage_desc: Filter by status or ownership, search with debounced queries, preview Markdown, and edit or reply inline.
+  feature_theme_title: YunLeFun Sky Design
+  feature_theme_desc: Built on sky-blue & night-sky semantic tokens with comfortable desktop layout and 44px mobile touch targets.
+  learn_more: Learn More
+
 placeholder:
-  server_url: Server Url
-  recaptcha_v3_key: Recaptcha V3 Key (Client)
+  server_url: https://waline.example.com
+  recaptcha_v3_key: reCAPTCHA V3 Key (Client)
   email: Email
   nickname: Nickname
   username: Username
   password: Password
-  search: Type to search
-  keyword: Search Keyword
+  search: Filter current page…
+  keyword: Search all comments…
   empty: There are no comments yet~
   edit_content: Edit Content
 
 login:
   title: Login
+  subtitle: Connect to your Waline server to manage comments
   message: Remember Login
-  use_recaptcha: Use Google Recaptcha
+  use_recaptcha: Use Google reCAPTCHA V3
+  switch_to_register: Create an account
+  server_url_label: Waline Server URL
+  email_label: Email or Username
+  password_label: Password
+  recaptcha_key_label: reCAPTCHA V3 Client Key
+
+register:
+  title: Register
+  subtitle: Create your Waline account to get started
+  switch_to_login: Already have an account? Login
+  server_url_label: Waline Server URL
+  nickname_label: Nickname
+  email_label: Email
+  url_label: Website URL
+  password_label: Password
+  confirm_password_label: Confirm Password
 
 error:
-  username: Please enter the correct user name
-  password: The password can not be less than 6 digits
+  email: Please enter a valid email address
+  username: Please enter the correct username or email
+  password: Password must be at least 6 characters
+  server_url: Please enter a valid server URL (starting with http:// or https://)
+  url: Please enter a valid URL (starting with http:// or https://)
 
 dashboard:
   title: Dashboard
+  subtitle: Moderate, edit, and reply to comments across your pages
+  server: Server
+  local_filter: Page filter
+  reply_target: Reply target
+  empty_hint: Try switching status tabs or clearing your search keywords.
+  status_updated: Comment status updated
+  page_info: Page {page} of {total}
   author: Author
   content: Content
   time: Time
@@ -76,6 +130,10 @@ message:
   input_password_again: Please input the password again
 
 user:
+  subtitle: Manage your Waline profile details and password
+  email_label: Email
+  role_admin: Administrator
+  role_guest: Guest
   github: GitHub Username
   name: Username
   url: URL (Starts with http or https)
@@ -88,3 +146,13 @@ user:
 title:
   profile: User Profile
   password: Modify Password
+
+nav:
+  primary: Primary navigation
+
+theme:
+  label: Theme mode
+  light: Light
+  dark: Dark
+  system: System
+  current: 'Theme: {mode}'

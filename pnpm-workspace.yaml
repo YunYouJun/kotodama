@@ -1,10 +1,22 @@
+minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeExclude:
+  - '@intlify/core-base@11.4.24'
+  - '@intlify/devtools-types@11.4.24'
+  - '@intlify/message-compiler@11.4.24'
+  - '@intlify/shared@11.4.24'
+  - '@types/node@26.6.11'
+  - '@yunlefun/ui@0.1.0'
+  - '@yunlefun/vue@0.8.0'
+  - vue-i18n@11.4.24
+
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1'
+  - semver@6.3.1
+
 shellEmulator: true
-
-# eslint-disable-next-line pnpm/yaml-enforce-settings
-trustPolicy: off
-
 packages: []
 
-onlyBuiltDependencies:
-  - esbuild
-  - simple-git-hooks
+allowBuilds:
+  esbuild: true
+  simple-git-hooks: true

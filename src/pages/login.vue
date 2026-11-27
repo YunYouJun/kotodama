@@ -1,198 +1,218 @@
 <script lang="ts" setup>
 import type { LoginForm } from '~/composables/login'
+import YlfButton from '@yunlefun/vue/components/YlfButton.vue'
+import YlfCard from '@yunlefun/vue/components/YlfCard.vue'
+import YlfCheckbox from '@yunlefun/vue/components/YlfCheckbox.vue'
+import YlfInput from '@yunlefun/vue/components/YlfInput.vue'
 import { useI18n } from 'vue-i18n'
-import { VueRecaptcha } from 'vue-recaptcha'
 import { useLogin } from '~/composables/login'
 import { config } from '~/config'
 import { useUserStore } from '~/stores/user'
-import { getNsName } from '~/utils'
-
-import { validUsername } from '~/utils/validate'
+import { getNsName, LOGIN_FORM_STORAGE_KEY, scrubLegacyStorage } from '~/utils'
+import { validatePassword, validateServerUrl, validateUsername } from '~/utils/validate'
 
 const { t } = useI18n()
-
 const uStore = useUserStore()
 
-const loginForm = useStorage<LoginForm>('kotodama:login-form', {
+scrubLegacyStorage()
+
+const persistedForm = useStorage(LOGIN_FORM_STORAGE_KEY, {
   serverURL: uStore.serverURL,
-  code: '',
   email: uStore.email,
-  password: '',
-  recaptchaV3: '',
   recaptchaV3Key: '',
 })
 
-const loginFormEl = ref()
-const emailEl = ref()
-const passwordEl = ref()
-
-const serverURLEl = ref()
-
-const { handleLogin, loading } = useLogin(loginFormEl, loginForm)
-
-function validateUsername(_rule: any, value: string, callback: (error?: Error) => void) {
-  if (!validUsername(value))
-    callback(new Error(t('error.username')))
-  else
-    callback()
-}
-
-function validatePassword(_rule: any, value: string, callback: (error?: Error) => void) {
-  if (value.length < 6)
-    callback(new Error(t('error.password')))
-  else
-    callback()
-}
-
-const loginRules = {
-  email: [{ required: true, trigger: 'blur', validator: validateUsername }],
-  password: [{ required: true, trigger: 'blur', validator: validatePassword }],
-}
-
-onMounted(() => {
-  if (loginForm.value.email === '')
-    emailEl.value.focus()
-  else if (loginForm.value.password === '')
-    passwordEl.value.focus()
+const secretForm = reactive({
+  code: '',
+  password: '',
 })
 
-/**
- * google recaptcha res
- * @param res
- */
-function onVerify(res: string) {
-  if (!res)
-    return
-  loginForm.value.recaptchaV3 = res
-  handleLogin()
-}
+const loginForm = computed<LoginForm>(() => ({
+  serverURL: persistedForm.value.serverURL,
+  email: persistedForm.value.email,
+  recaptchaV3Key: persistedForm.value.recaptchaV3Key,
+  code: secretForm.code,
+  password: secretForm.password,
+}))
 
 const enableRecaptcha = useStorage(getNsName('enableRecaptcha'), config.enableRecaptcha)
 
-/**
- * 重置登录表单
- */
+function focusById(id: string) {
+  document.getElementById(id)?.focus()
+}
+
+const errors = reactive({
+  serverURL: '',
+  email: '',
+  password: '',
+})
+
+function validateForm(): boolean {
+  errors.serverURL = validateServerUrl(persistedForm.value.serverURL, t)
+  errors.email = validateUsername(persistedForm.value.email, t)
+  errors.password = validatePassword(secretForm.password, t)
+  return !errors.serverURL && !errors.email && !errors.password
+}
+
+const { handleLogin, loading } = useLogin(loginForm, {
+  validate: validateForm,
+  enableRecaptcha,
+})
+
+onMounted(() => {
+  if (!persistedForm.value.serverURL)
+    focusById('login-server-url')
+  else if (!persistedForm.value.email)
+    focusById('login-email')
+  else if (!secretForm.password)
+    focusById('login-password')
+})
+
 function resetLoginForm() {
-  loginForm.value.serverURL = ''
-  loginForm.value.email = ''
-  loginForm.value.password = ''
-  loginForm.value.recaptchaV3 = ''
-  loginForm.value.recaptchaV3Key = ''
-  serverURLEl.value.focus()
+  persistedForm.value.serverURL = ''
+  persistedForm.value.email = ''
+  persistedForm.value.recaptchaV3Key = ''
+  secretForm.code = ''
+  secretForm.password = ''
+  errors.serverURL = ''
+  errors.email = ''
+  errors.password = ''
+  focusById('login-server-url')
 }
 </script>
 
 <template>
-  <main class="m-auto max-w-xs">
-    <div class="login-container">
-      <el-form
-        ref="loginFormEl"
-        :model="loginForm"
-        :rules="loginRules"
-        status-icon
-        autocomplete="on"
-        label-position="left"
-      >
-        <div class="title-container">
-          <h2 text="2xl" p="10">
-            {{ t('login.title') }}
-          </h2>
+  <section class="mx-auto max-w-md px-4 py-10 sm:py-14">
+    <YlfCard :hoverable="false" class="space-y-6">
+      <div class="text-center space-y-1.5">
+        <div class="mx-auto mb-3 h-11 w-11 flex items-center justify-center rounded-ylf-sm bg-brand-soft text-brand">
+          <span class="i-mdi-login text-xl" />
         </div>
+        <h1 class="text-2xl text-fg font-bold font-heading">
+          {{ t('login.title') }}
+        </h1>
+        <p class="text-sm text-fg-muted">
+          {{ t('login.subtitle') }}
+        </p>
+      </div>
 
-        <el-form-item prop="serverURL" required>
-          <el-input
-            ref="serverURLEl"
-            v-model="loginForm.serverURL"
-            :placeholder="t('placeholder.server_url')"
+      <form class="space-y-4" novalidate @submit.prevent="handleLogin">
+        <!-- Hidden submit allows native Enter-key submission alongside YlfButton -->
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="loading" />
+
+        <AppField
+          id="login-server-url"
+          v-slot="{ describedBy }"
+          :label="t('login.server_url_label')"
+          :error="errors.serverURL"
+          required
+        >
+          <YlfInput
+            id="login-server-url"
+            v-model="persistedForm.serverURL"
             name="serverURL"
-            type="text"
-            autocomplete
+            type="url"
+            autocomplete="url"
+            required
+            :disabled="loading"
+            :aria-describedby="describedBy"
+            :placeholder="t('placeholder.server_url')"
+            :invalid="Boolean(errors.serverURL)"
+            @input="errors.serverURL = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="email" required>
-          <el-input
-            ref="emailEl"
-            v-model="loginForm.email"
-            :placeholder="t('placeholder.email')"
+        <AppField
+          id="login-email"
+          v-slot="{ describedBy }"
+          :label="t('login.email_label')"
+          :error="errors.email"
+          required
+        >
+          <YlfInput
+            id="login-email"
+            v-model="persistedForm.email"
             name="email"
             type="text"
-            autocomplete
+            autocomplete="username"
+            required
+            :disabled="loading"
+            :aria-describedby="describedBy"
+            :placeholder="t('placeholder.email')"
+            :invalid="Boolean(errors.email)"
+            @input="errors.email = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item prop="password">
-          <el-input
-            ref="passwordEl"
-            v-model="loginForm.password"
-            :placeholder="t('placeholder.password')"
+        <AppField
+          id="login-password"
+          v-slot="{ describedBy }"
+          :label="t('login.password_label')"
+          :error="errors.password"
+          required
+        >
+          <AppPasswordInput
+            id="login-password"
+            v-model="secretForm.password"
             name="password"
-            type="password"
-            autocomplete
-            show-password
+            autocomplete="current-password"
+            required
+            :disabled="loading"
+            :aria-describedby="describedBy"
+            :placeholder="t('placeholder.password')"
+            :invalid="Boolean(errors.password)"
+            @update:model-value="errors.password = ''"
           />
-        </el-form-item>
+        </AppField>
 
-        <el-form-item>
-          <el-checkbox v-model="enableRecaptcha">
-            {{ t("login.use_recaptcha") }}
-          </el-checkbox>
-        </el-form-item>
+        <div class="flex items-center gap-2.5 pt-1 text-left">
+          <YlfCheckbox id="login-recaptcha" v-model="enableRecaptcha" :disabled="loading" />
+          <label for="login-recaptcha" class="cursor-pointer select-none text-sm text-fg-muted">
+            {{ t('login.use_recaptcha') }}
+          </label>
+        </div>
 
-        <el-form-item v-if="enableRecaptcha" prop="serverURL" required>
-          <el-input
-            ref="serverURLEl"
-            v-model="loginForm.recaptchaV3Key"
-            :placeholder="t('placeholder.recaptcha_v3_key')"
-            name="serverURL"
+        <AppField
+          v-if="enableRecaptcha"
+          id="login-recaptcha-key"
+          :label="t('login.recaptcha_key_label')"
+        >
+          <YlfInput
+            id="login-recaptcha-key"
+            v-model="persistedForm.recaptchaV3Key"
+            name="recaptchaV3Key"
             type="text"
-            autocomplete="on"
+            autocomplete="off"
+            :disabled="loading"
+            :placeholder="t('placeholder.recaptcha_v3_key')"
           />
-        </el-form-item>
+        </AppField>
 
-        <!-- <el-form-item>
-          <el-checkbox v-model="remember">{{ t("login.message") }}</el-checkbox>
-        </el-form-item> -->
-
-        <el-form-item class="flex justify-between" grid="~ cols-2">
-          <VueRecaptcha
-            v-if="enableRecaptcha" class="w-full"
-            size="invisible"
-            :sitekey="config.recaptchaV3Key"
-            @verify="onVerify"
-          >
-            <el-button
-              type="primary"
-              class="block w-full"
-              :loading="loading"
-            >
-              {{ t('button.login') }}
-            </el-button>
-          </VueRecaptcha>
-
-          <el-button
-            v-else
-            type="primary"
-            class="block w-full"
+        <div class="pt-2">
+          <YlfButton
+            variant="primary"
+            block
             :loading="loading"
             @click="handleLogin"
           >
             {{ t('button.login') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
+          </YlfButton>
+        </div>
+      </form>
 
-      <div class="flex justify-between">
-        <router-link to="/register">
-          <el-button>{{ t('button.register') }}</el-button>
-        </router-link>
+      <div class="flex items-center justify-between border-t border-border pt-4">
+        <RouterLink v-slot="{ href, navigate }" custom to="/register">
+          <YlfButton tag="a" :href="href" variant="ghost" size="sm" @click="navigate">
+            {{ t('button.register') }}
+          </YlfButton>
+        </RouterLink>
 
         <WithGithub />
 
-        <el-button @click="resetLoginForm">
+        <YlfButton variant="ghost" size="sm" :disabled="loading" @click="resetLoginForm">
           {{ t('button.reset') }}
-        </el-button>
+        </YlfButton>
       </div>
-    </div>
-  </main>
+    </YlfCard>
+  </section>
 </template>

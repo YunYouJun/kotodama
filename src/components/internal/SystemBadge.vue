@@ -1,60 +1,69 @@
 <script lang="ts" setup>
+import YlfTooltip from '@yunlefun/vue/components/YlfTooltip.vue'
 import { UAParser } from 'ua-parser-js'
 
 const props = defineProps<{
-  // ua just for compatibility
   ua?: string
-  // only os browser
   os?: string
   browser?: string
 }>()
-const uaParser = new UAParser()
 
-const ua = uaParser.setUA(props.ua || '')
-const osResult = ua.getOS()
-const iBrowser = ua.getBrowser()
-const iDevice = ua.getDevice()
-const iCPU = ua.getCPU()
+const parsed = computed(() => {
+  const parser = new UAParser(props.ua || '')
+  const osResult = parser.getOS()
+  const browserResult = parser.getBrowser()
+  const deviceResult = parser.getDevice()
+  const cpuResult = parser.getCPU()
 
-const systemName = ref((osResult.name || props.os || '').toLowerCase())
-const browserName = ref((iBrowser.name || props.browser || '').toLowerCase())
-const deviceName = ref((iDevice.vendor || '').toLowerCase())
-const cpuName = ref(iCPU.architecture)
+  return {
+    systemName: (osResult.name || props.os || '').toLowerCase(),
+    browserName: (browserResult.name || props.browser || '').toLowerCase(),
+    deviceName: (deviceResult.vendor || '').toLowerCase(),
+    deviceLabel: [deviceResult.vendor, deviceResult.model].filter(Boolean).join(' '),
+    deviceType: deviceResult.type,
+    cpuName: cpuResult.architecture || '',
+  }
+})
 </script>
 
 <template>
-  <div class="flex items-center" m="t-2" border="~ gray-200 dark:gray-700" p="1">
-    <el-tooltip v-if="systemName" :content="systemName">
-      <span class="mx-1 inline-flex">
-        <div v-if="systemName.includes('windows')" i-ri-windows-line style="color: #0078d7" />
-        <div v-else-if="systemName.includes('mac os')" i-ri-mac-line style="color: #555555;" />
-        <div v-else-if="systemName.includes('linux')" i-simple-icons-linux style="color: #0b57a4" />
-        <div v-else-if="systemName.includes('android')" i-ri-android-line style="color: #A4C639" />
-        <div v-else-if="systemName.includes('ios')" i-ri-apple-line style="color: black" />
-        <span v-else>{{ systemName }}</span>
+  <div
+    v-if="parsed.systemName || parsed.browserName || parsed.deviceName || parsed.cpuName"
+    class="flex flex-wrap items-center gap-1.5 pt-0.5"
+  >
+    <YlfTooltip v-if="parsed.systemName" :content="parsed.systemName">
+      <span class="inline-flex items-center gap-1 border border-border rounded-ylf-xs bg-surface-inset px-1.5 py-0.5 text-xs text-fg-muted">
+        <span v-if="parsed.systemName.includes('windows')" class="i-ri-windows-line text-[#0078d7]" />
+        <span v-else-if="parsed.systemName.includes('mac os')" class="i-ri-mac-line text-fg-muted" />
+        <span v-else-if="parsed.systemName.includes('linux')" class="i-simple-icons-linux text-[#0b57a4]" />
+        <span v-else-if="parsed.systemName.includes('android')" class="i-ri-android-line text-[#65a30d]" />
+        <span v-else-if="parsed.systemName.includes('ios')" class="i-ri-apple-line text-fg" />
+        <span v-else>{{ parsed.systemName }}</span>
       </span>
-    </el-tooltip>
-    <el-tooltip v-if="browserName" :content="browserName">
-      <span class="mx-1 inline-flex">
-        <div v-if="browserName.includes('chrome')" i-ri-chrome-line style="color: #FFCD46" />
-        <div v-else-if="browserName.includes('safari')" i-ri-safari-line style="color: #006CFF" />
-        <div v-else-if="browserName.includes('firefox')" i-ri-firefox-line style="color: #E66000" />
-        <div v-else-if="browserName.includes('edge')" i-ri-edge-new-line />
-        <!-- <div i-ri-edge-line v-else-if="browserName === 'edge'" style="color: #3277BC" /> -->
-        <div v-else i-ri-window-line />
+    </YlfTooltip>
+
+    <YlfTooltip v-if="parsed.browserName" :content="parsed.browserName">
+      <span class="inline-flex items-center gap-1 border border-border rounded-ylf-xs bg-surface-inset px-1.5 py-0.5 text-xs text-fg-muted">
+        <span v-if="parsed.browserName.includes('chrome')" class="i-ri-chrome-line text-[#eab308]" />
+        <span v-else-if="parsed.browserName.includes('safari')" class="i-ri-safari-line text-[#006cff]" />
+        <span v-else-if="parsed.browserName.includes('firefox')" class="i-ri-firefox-line text-[#e66000]" />
+        <span v-else-if="parsed.browserName.includes('edge')" class="i-ri-edge-new-line text-[#0078d7]" />
+        <span v-else class="i-ri-window-line" />
       </span>
-    </el-tooltip>
-    <el-tooltip v-if="deviceName" :content="`${iDevice.vendor} ${iDevice.model}`">
-      <span class="mx-1 inline-flex">
-        <div v-if="deviceName === 'xiaomi'" i-simple-icons-xiaomi style="color: #fd4900" />
-        <div v-else-if="iDevice.type === 'tablet'" i-ri-tablet-line />
-        <div v-else i-ri-smartphone-line />
+    </YlfTooltip>
+
+    <YlfTooltip v-if="parsed.deviceName" :content="parsed.deviceLabel">
+      <span class="inline-flex items-center gap-1 border border-border rounded-ylf-xs bg-surface-inset px-1.5 py-0.5 text-xs text-fg-muted">
+        <span v-if="parsed.deviceName === 'xiaomi'" class="i-simple-icons-xiaomi text-[#fd4900]" />
+        <span v-else-if="parsed.deviceType === 'tablet'" class="i-ri-tablet-line" />
+        <span v-else class="i-ri-smartphone-line" />
       </span>
-    </el-tooltip>
-    <el-tooltip v-if="cpuName" :content="iCPU.architecture">
-      <span class="mx-1 inline-flex">
-        <div i-ri-cpu-line />
+    </YlfTooltip>
+
+    <YlfTooltip v-if="parsed.cpuName" :content="parsed.cpuName">
+      <span class="inline-flex items-center gap-1 border border-border rounded-ylf-xs bg-surface-inset px-1.5 py-0.5 text-xs text-fg-muted">
+        <span class="i-ri-cpu-line" />
       </span>
-    </el-tooltip>
+    </YlfTooltip>
   </div>
 </template>
