@@ -4,6 +4,8 @@ export default antfu({
   ignores: [
     'dist',
     '**/dist/**',
+    '.cloudflare',
+    '**/.cloudflare/**',
     'public',
     '**/public/**',
   ],

@@ -16,6 +16,7 @@
   "scripts": {
     "build": "pnpm run build:ssg",
     "build:ssg": "cross-env NODE_ENV=production vite-ssg build",
+    "deploy:cf": "pnpm run build && cf deploy ./dist",
     "dev": "vite --port 3333 --open",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -62,6 +63,7 @@
     "@unocss/eslint-plugin": "^66.13.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "beasties": "^0.3.5",
+    "cf": "1.0.0-rc.6",
     "cross-env": "^10.1.0",
     "eslint": "^10.15.0",
     "eslint-plugin-format": "^2.0.1",

@@ -1,6 +1,7 @@
 # kotodama 言灵
 
 [![GitHub Pages](https://github.com/YunYouJun/kotodama/actions/workflows/gh-pages.yml/badge.svg?branch=main)](https://github.com/YunYouJun/kotodama/actions/workflows/gh-pages.yml)
+[![Cloudflare Workers](https://github.com/YunYouJun/kotodama/actions/workflows/cloudflare.yml/badge.svg?branch=main)](https://github.com/YunYouJun/kotodama/actions/workflows/cloudflare.yml)
 
 > 💬 掌控言灵的魔法，一个优雅的纯静态评论管理后台
 
@@ -10,7 +11,7 @@
 
 kotodama 是一个纯静态的站点，您可以 fork 其自行部署，也可以直接使用已部署的 `kotodama.yunyoujun.cn` | `kotodama.elpsy.cn` 站点。
 
-> `kotodama.yunyoujun.cn` 纯静态托管于 GitHub Pages，代码将始终保持开源，不会也无法获取您的用户名密码，请放心使用。
+> `kotodama.yunyoujun.cn` 纯静态托管于 Cloudflare Workers Static Assets（[GitHub Pages](https://github.com/YunYouJun/kotodama/actions/workflows/gh-pages.yml) 作为备用），代码将始终保持开源，不会也无法获取您的用户名密码，请放心使用。
 
 ## Features
 
@@ -64,6 +65,14 @@ Fork 本项目。
 > `.github/workflows/gh-pages.yml` 文件将会自动触发构建，并将构建产物推送至 `gh-pages` 分支。
 
 如果您需要自定义域名，请修改项目中 `public/CNAME` 文件内容为您自己的域名。
+
+### Cloudflare Workers
+
+项目已配置 [cloudflare.config.ts](cloudflare.config.ts) 与 [`.github/workflows/cloudflare.yml`](.github/workflows/cloudflare.yml)，基于 Cloudflare Workers Static Assets 托管纯静态产物（`./dist`）。
+
+- 如果您 fork 后需要自定义域名（或仅使用 `workers.dev` 子域名），请修改或移除 [`cloudflare.config.ts`](cloudflare.config.ts) 中的 `worker.domains`。
+- 本地登录 `pnpm exec cf auth login` 后，可执行 `pnpm run deploy:cf` 一键构建并部署。
+- GitHub Actions 自动部署：在仓库 `Settings -> Secrets and variables -> Actions` 中添加 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`，推送到 `main` 分支或手动触发 `Cloudflare Workers` 工作流即可完成部署。
 
 ## FAQ
 

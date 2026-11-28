@@ -25,12 +25,10 @@ const navItems = computed(() => {
   const primaryItem = isLoggedIn.value
     ? {
         to: '/dashboard',
-        icon: 'i-ri-dashboard-line',
         label: t('dashboard.title'),
       }
     : {
         to: '/',
-        icon: 'i-ri-home-2-line',
         label: t('button.home'),
       }
 
@@ -40,14 +38,12 @@ const navItems = computed(() => {
       ? [
           {
             to: '/user',
-            icon: 'i-ri-user-line',
             label: t('title.profile'),
           },
         ]
       : []),
     {
       to: '/about',
-      icon: 'i-ri-file-info-line',
       label: t('button.about'),
     },
   ]
@@ -116,7 +112,6 @@ function exit() {
               :active="currentPath === item.to"
               @click="navigate"
             >
-              <span :class="item.icon" class="text-base" aria-hidden="true" />
               <span>{{ item.label }}</span>
             </YlfNavigationLink>
           </RouterLink>
@@ -204,7 +199,6 @@ function exit() {
             :active="currentPath === item.to"
             @click="navigate"
           >
-            <span :class="item.icon" class="text-base" aria-hidden="true" />
             <span>{{ item.label }}</span>
           </YlfNavigationLink>
         </RouterLink>
