@@ -79,7 +79,8 @@ export default defineConfig({
     }),
 
     VitePWA({
-      registerType: 'autoUpdate',
+      selfDestroying: true,
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'robots.txt', 'safari-pinned-tab.svg'],
       manifest: {
         name: 'Kotodama',
@@ -138,7 +139,6 @@ export default defineConfig({
 
   ssr: {
     noExternal: [
-      'workbox-window',
       /vue-i18n/,
       '@yunlefun/vue',
       'reka-ui',

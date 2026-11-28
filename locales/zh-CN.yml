@@ -44,7 +44,7 @@ home:
   hero_subtitle: 无需独立部署后端服务，轻量接入你的 Waline 实例，随时随地优雅审核、编辑与回复每一条评论。
   waline_compat: 适配 Waline 评论接口
   feature_static_title: 纯静态部署
-  feature_static_desc: 基于 Vite SSG 生成静态页面，直接托管于 Vercel、Netlify 或 Cloudflare Workers，零服务端运维成本。
+  feature_static_desc: 基于 Vite SSG 生成静态页面，直接托管于 Cloudflare Workers、GitHub Pages 或 Netlify，零服务端运维成本。
   feature_manage_title: 高效评论工作台
   feature_manage_desc: 支持按状态与归属筛选、关键字防抖检索、Markdown 实时预览与内联编辑，一键完成审核或回复。
   feature_theme_title: 云乐坊晴空设计

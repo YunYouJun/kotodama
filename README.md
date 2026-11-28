@@ -6,12 +6,11 @@
 > 💬 掌控言灵的魔法，一个优雅的纯静态评论管理后台
 
 - Demo 预览: <https://kotodama.yunyoujun.cn>
-- 备用1：<https://kotodama.elpsy.cn>
-- 备用2：<https://kotodama.vercel.app>（国内已被污染）
+- 备用：<https://kotodama.elpsy.cn>
 
 kotodama 是一个纯静态的站点，您可以 fork 其自行部署，也可以直接使用已部署的 `kotodama.yunyoujun.cn` | `kotodama.elpsy.cn` 站点。
 
-> `kotodama.yunyoujun.cn` 纯静态托管于 Cloudflare Workers Static Assets（[GitHub Pages](https://github.com/YunYouJun/kotodama/actions/workflows/gh-pages.yml) 作为备用），代码将始终保持开源，不会也无法获取您的用户名密码，请放心使用。
+> `kotodama.yunyoujun.cn` 与 `kotodama.elpsy.cn` 均纯静态托管于 Cloudflare Workers Static Assets（[GitHub Pages](https://github.com/YunYouJun/kotodama/actions/workflows/gh-pages.yml) 作为备用），代码将始终保持开源，不会也无法获取您的用户名密码，请放心使用。
 
 ## Features
 
@@ -80,7 +79,7 @@ Fork 本项目。
 ### Waline 403 Authorization 错误
 
 如果您无法正常连接您的 Waline 后台 API，您可能需要配置一下安全域名。
-将 `kotodama.yunyoujun.cn` 添加至您的安全域名中。
+将 `kotodama.yunyoujun.cn` / `kotodama.elpsy.cn` 添加至您的安全域名中。
 
 > [secureDomains | Waline](https://waline.js.org/reference/server.html#securedomains)
 

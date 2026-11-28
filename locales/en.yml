@@ -44,7 +44,7 @@ home:
   hero_subtitle: Connect directly to your Waline server with zero backend overhead. Moderate, edit, and reply to comments from anywhere.
   waline_compat: Compatible with Waline Comment API
   feature_static_title: Pure Static Hosting
-  feature_static_desc: Pre-rendered with Vite SSG and ready for Vercel, Netlify, or Cloudflare Workers with zero server maintenance.
+  feature_static_desc: Pre-rendered with Vite SSG and ready for Cloudflare Workers, GitHub Pages, or Netlify with zero server maintenance.
   feature_manage_title: Focused Moderation
   feature_manage_desc: Filter by status or ownership, search with debounced queries, preview Markdown, and edit or reply inline.
   feature_theme_title: YunLeFun Sky Design

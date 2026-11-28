@@ -11,6 +11,7 @@ export default defineConfig({
     },
     domains: [
       'kotodama.yunyoujun.cn',
+      'kotodama.elpsy.cn',
     ],
   },
 })
