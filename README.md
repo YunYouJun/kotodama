@@ -71,8 +71,9 @@ Fork 本项目。
 项目已配置 [cloudflare.config.ts](cloudflare.config.ts) 与 [`.github/workflows/cloudflare.yml`](.github/workflows/cloudflare.yml)，基于 Cloudflare Workers Static Assets 托管纯静态产物（`./dist`）。
 
 - 如果您 fork 后需要自定义域名（或仅使用 `workers.dev` 子域名），请修改或移除 [`cloudflare.config.ts`](cloudflare.config.ts) 中的 `worker.domains`。
-- 本地登录 `pnpm exec cf auth login` 后，可执行 `pnpm run deploy:cf` 一键构建并部署。
-- GitHub Actions 自动部署：在仓库 `Settings -> Secrets and variables -> Actions` 中添加 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`，推送到 `main` 分支或手动触发 `Cloudflare Workers` 工作流即可完成部署。
+- **Cloudflare Workers Builds（推荐，Git 自动构建与预览部署）**：在 Cloudflare Dashboard 将仓库连接至 Workers，设置环境变量 `NODE_VERSION=24`、构建命令 `pnpm run build`、部署命令 `pnpm exec cf deploy ./dist`（预览部署可使用 `pnpm exec cf previews deploy ./dist`），推送代码即可自动发布。
+- **本地手动部署**：本地执行 `pnpm exec cf auth login` 登录后，运行 `pnpm run deploy:cf` 一键构建并部署。
+- **GitHub Actions 自动部署**：如需通过 [`.github/workflows/cloudflare.yml`](.github/workflows/cloudflare.yml) 触发部署，在仓库 `Settings -> Secrets and variables -> Actions` 中添加 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`，推送到 `main` 分支或手动触发 `Cloudflare Workers` 工作流即可完成部署。
 
 ## FAQ
 
