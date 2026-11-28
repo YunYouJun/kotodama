@@ -1,0 +1,1 @@
+import{L as e,Nt as t,ht as n,kt as r,yt as i}from"./app-BAoIY2ZI.js";import{t as a}from"./user-pnH_JzNK.js";var o=i({__name:`ui`,setup(i){let o=a(),s=e();return r(()=>{o.token?s.push(`/dashboard`):s.push(`/login`)}),(e,r)=>(t(),n(`div`))}});export{o as default};

@@ -1,0 +1,1 @@
+import{Nt as e,ht as t,ln as n,mn as r,rt as i,yt as a}from"./app-BAoIY2ZI.js";var o=a({__name:`[...all]`,setup(a){let{t:o}=i();return(i,a)=>(e(),t(`div`,null,r(n(o)(`not-found`)),1))}}),s={};typeof s==`function`&&s(o);var c=o;export{c as default};
