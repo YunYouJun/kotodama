@@ -79,6 +79,8 @@ function sanitizeClientHtml(rawHtml: string): string {
     ALLOWED_URI_REGEXP: /^(?:https?:\/\/|mailto:|#)/i,
     RETURN_DOM_FRAGMENT: true,
   })
+  if (!fragment)
+    return ''
 
   for (const anchor of fragment.querySelectorAll('a')) {
     const safeHref = normalizeSafeHref(anchor.getAttribute('href'))

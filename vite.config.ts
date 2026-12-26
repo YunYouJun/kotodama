@@ -14,7 +14,7 @@ import Layouts from 'vite-plugin-vue-layouts-next'
 import generateSitemap from 'vite-ssg-sitemap'
 import { VueRouterAutoImports } from 'vue-router/unplugin'
 import VueRouter from 'vue-router/vite'
-import { markdownWrapperClasses } from './config/index'
+import { markdownWrapperClasses } from './config/index.ts'
 
 export default defineConfig({
   resolve: {
@@ -28,6 +28,7 @@ export default defineConfig({
     }),
 
     VueRouter({
+      caseSensitive: false,
       extensions: ['.vue', '.md'],
       dts: 'src/typed-router.d.ts',
     }),

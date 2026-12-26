@@ -41,7 +41,7 @@ cp .env.example .env
 
 ### 自行构建
 
-环境要求：Node.js >= 24.15.0（或 ^22.22.2），pnpm 12。
+环境要求：Node.js >= 24.15.0，pnpm 12。
 
 ```bash
 # 安装依赖

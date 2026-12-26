@@ -12,21 +12,25 @@ on:
 permissions:
   contents: read
 
+env:
+  SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
       CF_SEND_TELEMETRY: 'false'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-          cache: pnpm
+          node-version: 24.x
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile

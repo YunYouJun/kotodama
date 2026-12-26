@@ -8,26 +8,30 @@ on:
 permissions:
   contents: read
 
+env:
+  SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-          cache: pnpm
+          node-version: 24.x
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm run build
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
@@ -38,7 +42,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
