@@ -25,18 +25,86 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function asRecordArray(value: unknown): Record<string, unknown>[] {
+const ALLOWED_USER_FIELDS = [
+  'objectId',
+  'display_name',
+  'email',
+  'type',
+  'label',
+  'github',
+  'url',
+] as const
+const ALLOWED_COMMENT_FIELDS = [
+  'objectId',
+  'url',
+  'nick',
+  'mail',
+  'link',
+  'comment',
+  'pid',
+  'rid',
+  'user_id',
+  'status',
+  'sticky',
+  'like',
+  'ip',
+  'ua',
+  'anchor',
+  'insertedAt',
+  'createdAt',
+  'updatedAt',
+] as const
+const ALLOWED_COUNTER_FIELDS = [
+  'objectId',
+  'url',
+  'title',
+  'time',
+  'reaction0',
+  'reaction1',
+  'reaction2',
+  'reaction3',
+  'reaction4',
+  'reaction5',
+  'reaction6',
+  'reaction7',
+  'reaction8',
+] as const
+
+function projectRecord(record: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const key of keys) {
+    if (key in record && record[key] !== undefined)
+      out[key] = record[key]
+  }
+  return out
+}
+
+function projectRecordArray(value: unknown, keys: readonly string[]): { items: Record<string, unknown>[], discarded: number } {
   if (!Array.isArray(value))
-    return []
-  return value.filter(isRecord)
+    return { items: [], discarded: 0 }
+  const items: Record<string, unknown>[] = []
+  let discarded = 0
+  for (const entry of value) {
+    if (isRecord(entry))
+      items.push(projectRecord(entry, keys))
+    else
+      discarded += 1
+  }
+  return { items, discarded }
+}
+
+export interface NormalizedWalineImportDump {
+  dump: WalineImportDumpPayload
+  discardedCommentEntries: number
 }
 
 /**
  * Normalize LeanCloud export (`{ classes: { Comment, Counter, Users } }`),
  * Waline official admin export (`{ type: 'waline', data: { Comment, Counter, Users } }`),
  * or direct table maps (`{ Comment, Counter?, Users? }`) into the import API shape.
+ * Strips unrelated account fields (e.g. `password`, `2fa`) from user records before upload.
  */
-export function normalizeWalineImportDump(raw: unknown): WalineImportDumpPayload {
+export function normalizeWalineImportDump(raw: unknown): NormalizedWalineImportDump {
   if (!isRecord(raw))
     throw new Error('INVALID_JSON_OBJECT')
 
@@ -57,15 +125,22 @@ export function normalizeWalineImportDump(raw: unknown): WalineImportDumpPayload
   if (!source || !Array.isArray(source.Comment))
     throw new Error('MISSING_COMMENT_ARRAY')
 
+  const comments = projectRecordArray(source.Comment, ALLOWED_COMMENT_FIELDS)
+  const counters = projectRecordArray(source.Counter, ALLOWED_COUNTER_FIELDS)
+  const users = projectRecordArray(source.Users, ALLOWED_USER_FIELDS)
+
   return {
-    ...(exportedAt
-      ? { exportedAt }
-      : {}),
-    classes: {
-      Comment: asRecordArray(source.Comment),
-      Counter: asRecordArray(source.Counter),
-      Users: asRecordArray(source.Users),
+    dump: {
+      ...(exportedAt
+        ? { exportedAt }
+        : {}),
+      classes: {
+        Comment: comments.items,
+        Counter: counters.items,
+        Users: users.items,
+      },
     },
+    discardedCommentEntries: comments.discarded,
   }
 }
 
