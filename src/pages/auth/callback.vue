@@ -32,6 +32,7 @@ onMounted(async () => {
     })
     clearWalineClientSession()
     commentStore.resetComments()
+    commentStore.setSpaces(spaces)
     await router.replace('/dashboard')
     toast.success(t('message.login_success'))
   }
