@@ -24,10 +24,14 @@ export interface WalineImportDumpPayload {
 
 export interface YunleImportResult {
   dryRun: boolean
-  threadsUpserted: number
-  aliasesUpserted: number
+  spaceKey: string
+  legacySource: string
+  threadsInserted: number
+  threadsExisting: number
+  aliasesInserted: number
+  aliasesExisting: number
   commentsInserted: number
-  commentsSkipped: number
+  commentsExisting: number
   stats: {
     totalComments: number
     approvedComments: number

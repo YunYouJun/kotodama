@@ -209,3 +209,4 @@ import_export:
   stat_aliases: Aliases
   stat_inserted: Inserted
   stat_skipped: Skipped
+  stat_excluded: Excluded invalid records (missing ID/URL or malformed)

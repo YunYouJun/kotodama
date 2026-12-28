@@ -209,3 +209,4 @@ import_export:
   stat_aliases: 别名数
   stat_inserted: 新增评论
   stat_skipped: 跳过重复
+  stat_excluded: 排除异常记录（缺 ID/URL 或格式错误）
