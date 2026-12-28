@@ -36,10 +36,13 @@ export const useCommentStore = defineStore('comment', () => {
 
   let latestRequestId = 0
   let activeController: AbortController | undefined
+  let inFlightSpaces: Promise<void> | null = null
+  let suppressNextFilterFetch = false
 
   function resetComments(): void {
     activeController?.abort()
     activeController = undefined
+    inFlightSpaces = null
     latestRequestId++
     loadedSessionKey.value = ''
     commentListInfo.value = undefined
@@ -47,9 +50,16 @@ export const useCommentStore = defineStore('comment', () => {
     loading.value = false
   }
 
+  function setSpaces(nextSpaces: ManagedSpaceSummary[]): void {
+    spaces.value = nextSpaces
+  }
+
   watch(activeSessionKey, () => {
     currentPage.value = 1
-    selectedSpaceKey.value = uStore.spaceKey || ''
+    if (selectedSpaceKey.value !== (uStore.spaceKey || '')) {
+      suppressNextFilterFetch = true
+      selectedSpaceKey.value = uStore.spaceKey || ''
+    }
     resetComments()
   }, { flush: 'sync' })
 
@@ -59,12 +69,22 @@ export const useCommentStore = defineStore('comment', () => {
       spaces.value = []
       return
     }
-    try {
-      spaces.value = await provider.listSpaces()
-    }
-    catch {
-      spaces.value = []
-    }
+    if (inFlightSpaces)
+      return inFlightSpaces
+    const requestSessionKey = activeSessionKey.value
+    inFlightSpaces = provider.listSpaces()
+      .then((list) => {
+        if (requestSessionKey === activeSessionKey.value)
+          spaces.value = list
+      })
+      .catch(() => {
+        if (requestSessionKey === activeSessionKey.value)
+          spaces.value = []
+      })
+      .finally(() => {
+        inFlightSpaces = null
+      })
+    return inFlightSpaces
   }
 
   const fetchCommentList = async (allowPageClamp = true): Promise<void> => {
@@ -149,6 +169,10 @@ export const useCommentStore = defineStore('comment', () => {
       selectedSpaceKey.value,
     ],
     () => {
+      if (suppressNextFilterFetch) {
+        suppressNextFilterFetch = false
+        return
+      }
       currentPage.value = 1
       fetchCommentList()
     },
@@ -177,6 +201,7 @@ export const useCommentStore = defineStore('comment', () => {
     capabilities,
     commentListInfo,
     loadedSessionKey,
+    setSpaces,
     fetchSpaces,
     fetchCommentList,
     moderateComment,
