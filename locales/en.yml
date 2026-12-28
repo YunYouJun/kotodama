@@ -28,8 +28,13 @@ button:
   save: Save
   edit: Edit
   approve: Approve
+  send_reply: Send reply
   move_to_waiting: Move to Waiting
   move_to_spam: Move to Spam
+
+provider:
+  label: Comment Backend
+  yunle: Yunle Comments
 
 intro:
   desc: 💬 Control the magic of speech spirit, an elegant pure static comment management system
@@ -39,10 +44,10 @@ intro:
 not-found: Not found
 
 home:
-  badge: Static Waline Admin Workspace
+  badge: Static Admin Workspace · Waline & Yunle Comments
   hero_title: Kotodama
-  hero_subtitle: Connect directly to your Waline server with zero backend overhead. Moderate, edit, and reply to comments from anywhere.
-  waline_compat: Compatible with Waline Comment API
+  hero_subtitle: Connect directly to Waline or Yunle Comments with zero backend overhead. Moderate, edit, and reply to comments from anywhere.
+  waline_compat: Supports Waline & Yunle Comments
   feature_static_title: Pure Static Hosting
   feature_static_desc: Pre-rendered with Vite SSG and ready for Cloudflare Workers, GitHub Pages, or Netlify with zero server maintenance.
   feature_manage_title: Focused Moderation
@@ -62,10 +67,26 @@ placeholder:
   keyword: Search all comments…
   empty: There are no comments yet~
   edit_content: Edit Content
+  reply_content: Write a reply (Markdown supported)…
+  yunle_token: Paste Yunle Comments Bearer Token
 
 login:
   title: Login
   subtitle: Connect to your Waline server to manage comments
+  yunle_subtitle: Connect to Yunle Comments to manage comments across your sites and apps
+  yunle_server_url_label: Yunle Comments API URL
+  yunle_oidc_button: Sign in with YunLeFun (OIDC)
+  yunle_oidc_hint: Redirects to auth.yunle.fun using OAuth 2.1 + PKCE.
+  yunle_oidc_processing: Completing sign-in…
+  yunle_oidc_processing_hint: Exchanging authorization code and loading managed comment spaces.
+  yunle_oidc_error_title: Sign-in failed
+  yunle_oidc_error: Failed to complete OIDC callback. Please try again.
+  yunle_oidc_back_to_login: Back to login
+  yunle_manual_toggle: Developer / Manual token login
+  yunle_manual_submit: Sign in with token
+  yunle_token_label: Access Token (Bearer)
+  yunle_token_required: Please enter an access token
+  yunle_hint: Use a YunLeFun OIDC access token or a local dev:local token.
   message: Remember Login
   use_recaptcha: Use Google reCAPTCHA V3
   switch_to_register: Create an account
@@ -100,6 +121,9 @@ dashboard:
   reply_target: Reply target
   empty_hint: Try switching status tabs or clearing your search keywords.
   status_updated: Comment status updated
+  reply_sent: Reply sent
+  space: Space
+  all_spaces: All spaces
   page_info: Page {page} of {total}
   author: Author
   content: Content

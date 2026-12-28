@@ -1,3 +1,4 @@
+import type { ProviderKind } from '~/providers/types'
 import { normalizeServerUrl } from './validate'
 
 export * from './helper'
@@ -9,11 +10,13 @@ export const LOGIN_FORM_STORAGE_KEY = getNsName('login-form')
 export const SESSION_STORAGE_KEY = getNsName('session')
 
 export interface StoredSession {
+  provider?: ProviderKind
   serverURL: string
   token: string
   email: string
   url: string
   displayName?: string
+  spaceKey?: string
 }
 
 const LEGACY_KEYS = ['serverURL', 'token', 'email', 'url'] as const

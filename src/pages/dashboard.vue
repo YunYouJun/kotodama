@@ -33,6 +33,9 @@ const serverHost = computed(() => {
           <h1 class="text-2xl text-fg font-bold font-heading">
             {{ t('dashboard.title') }}
           </h1>
+          <YlfBadge variant="neutral">
+            <span>{{ uStore.provider === 'yunle' ? t('provider.yunle') : 'Waline' }}</span>
+          </YlfBadge>
           <YlfBadge v-if="serverHost" variant="neutral">
             <span class="i-ri-server-line" />
             <span>{{ serverHost }}</span>
@@ -58,6 +61,6 @@ const serverHost = computed(() => {
 
     <CommentTable />
 
-    <WalineClient :path="pageUrl" />
+    <WalineClient v-if="uStore.provider === 'waline'" :path="pageUrl" />
   </div>
 </template>
