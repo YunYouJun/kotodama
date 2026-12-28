@@ -1,14 +1,17 @@
+import type { ProviderKind } from '~/providers/types'
 import type { StoredSession } from '~/utils'
 import { acceptHMRUpdate, defineStore } from 'pinia'
-import { getNsName, SESSION_STORAGE_KEY } from '~/utils'
+import { clearWalineClientSession, getNsName, SESSION_STORAGE_KEY } from '~/utils'
 
 function emptySession(): StoredSession {
   return {
+    provider: 'waline',
     serverURL: '',
     token: '',
     email: '',
     url: '',
     displayName: '',
+    spaceKey: '',
   }
 }
 
@@ -37,7 +40,21 @@ export const useUserStore = defineStore('user', () => {
     // (such as `setSession` followed by `clearToken`) stay durable even if VueUse pauses watches.
     persistSessionSync(next)
     session.value = next
+    if (next.provider === 'yunle')
+      clearWalineClientSession()
   }
+
+  const provider = computed<ProviderKind>({
+    get: () => session.value.provider === 'yunle'
+      ? 'yunle'
+      : 'waline',
+    set: (value: ProviderKind) => {
+      commitSession({
+        ...session.value,
+        provider: value,
+      })
+    },
+  })
 
   const serverURL = computed({
     get: () => session.value.serverURL,
@@ -89,16 +106,30 @@ export const useUserStore = defineStore('user', () => {
     },
   })
 
+  const spaceKey = computed({
+    get: () => session.value.spaceKey || '',
+    set: (value: string) => {
+      commitSession({
+        ...session.value,
+        spaceKey: value,
+      })
+    },
+  })
+
   const recaptchaV3Key = useStorage(getNsName('recaptchaV3Key'), '')
-  const sessionKey = computed(() => `${session.value.serverURL}|${session.value.token}`)
+  const sessionKey = computed(() => `${provider.value}|${session.value.serverURL}|${session.value.token}`)
 
   function setSession(next: StoredSession): void {
     commitSession({
+      provider: next.provider === 'yunle'
+        ? 'yunle'
+        : 'waline',
       serverURL: next.serverURL,
       token: next.token,
       email: next.email,
       url: next.url,
       displayName: next.displayName || '',
+      spaceKey: next.spaceKey || '',
     })
   }
 
@@ -112,6 +143,7 @@ export const useUserStore = defineStore('user', () => {
   return {
     session,
     sessionKey,
+    provider,
     token,
     serverURL,
     /**
@@ -120,6 +152,7 @@ export const useUserStore = defineStore('user', () => {
     url,
     email,
     displayName,
+    spaceKey,
     recaptchaV3Key,
     setSession,
     clearToken,

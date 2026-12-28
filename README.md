@@ -14,7 +14,7 @@ kotodama 是一个纯静态的站点，您可以 fork 其自行部署，也可�
 
 ## Features
 
-- 💬 目前只适配 [Waline](https://github.com/walinejs/waline)（~~未来可能适配更多评论系统，假的~~）
+- 💬 **Kotodama 言灵 · 支持 Waline / 云言**（通过 `src/providers/` 多后端适配器平权接入 [Waline](https://github.com/walinejs/waline) 与云乐坊「云言」`/v1/comments/manage/*`）
 - ⚡️ [Vue 3](https://vuejs.org/), [Vite 8](https://vite.dev/), [Vue Router 5](https://router.vuejs.org/), [Pinia 4](https://pinia.vuejs.org/), [UnoCSS](https://unocss.dev/), [pnpm](https://pnpm.io/)
 - 🎨 基于 [YunLeFun Design](https://github.com/YunLeFun/design)（`@yunlefun/ui` & `@yunlefun/vue` + [Reka UI](https://reka-ui.com/)），零 Sass、零重型 UI 库依赖，支持晴空浅色与夜空深色双主题、Vite SSG 预渲染与中英双语切换
 

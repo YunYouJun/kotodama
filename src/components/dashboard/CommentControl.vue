@@ -4,7 +4,6 @@ import YlfBadge from '@yunlefun/vue/components/YlfBadge.vue'
 import YlfButton from '@yunlefun/vue/components/YlfButton.vue'
 import YlfTooltip from '@yunlefun/vue/components/YlfTooltip.vue'
 import dayjs from 'dayjs'
-import { deleteComment, updateComment } from '~/api/comment'
 import { toast } from '~/composables/toast'
 import { useCommentStore } from '~/stores/comment'
 import { useUserStore } from '~/stores/user'
@@ -22,14 +21,18 @@ const { t } = useI18n()
 
 const loading = ref(false)
 const isEditing = ref(false)
+const isReplying = ref(false)
 const draftComment = ref(props.item.comment)
+const replyDraft = ref('')
 const renderedComment = ref(props.item.comment)
 const textareaRef = ref<{ focus: () => void } | null>(null)
 const editButtonId = computed(() => `comment-edit-${props.item.objectId}`)
 
 watch(() => props.item, (next) => {
   isEditing.value = false
+  isReplying.value = false
   draftComment.value = next.comment
+  replyDraft.value = ''
   renderedComment.value = next.comment
 })
 
@@ -60,16 +63,19 @@ async function reconcileCommentList(actedPage: number) {
 async function triggerDeleteComment(id: string) {
   const actedPage = commentStore.currentPage
   const sessionKeyAtStart = uStore.sessionKey
-  const boundSession = { serverURL: uStore.serverURL, token: uStore.token }
   loading.value = true
   try {
-    const data = await deleteComment(id, boundSession)
-    if (data.errno === 0 && uStore.sessionKey === sessionKeyAtStart) {
+    await commentStore.removeComment(id)
+    if (uStore.sessionKey === sessionKeyAtStart) {
       toast.success(t('message.delete_success'))
       await reconcileCommentList(actedPage)
     }
-    else if (uStore.sessionKey === sessionKeyAtStart) {
-      toast.error(t('message.delete_error') + (data.errmsg || ''))
+  }
+  catch (err) {
+    if (uStore.sessionKey === sessionKeyAtStart) {
+      toast.error(t('message.delete_error') + (err instanceof Error
+        ? ` ${err.message}`
+        : ''))
     }
   }
   finally {
@@ -85,6 +91,7 @@ async function restoreEditFocus() {
 async function startEditing() {
   draftComment.value = renderedComment.value
   isEditing.value = true
+  isReplying.value = false
   await nextTick()
   textareaRef.value?.focus()
 }
@@ -97,14 +104,13 @@ async function cancelEditing() {
 
 async function saveComment() {
   const sessionKeyAtStart = uStore.sessionKey
-  const boundSession = { serverURL: uStore.serverURL, token: uStore.token }
   loading.value = true
   let saved = false
   try {
-    const data = await updateComment(props.item.objectId, {
+    await commentStore.moderateComment(props.item.objectId, {
       comment: draftComment.value,
-    }, boundSession)
-    if (data.errno === 0 && uStore.sessionKey === sessionKeyAtStart) {
+    })
+    if (uStore.sessionKey === sessionKeyAtStart) {
       renderedComment.value = draftComment.value
       commentStore.updateLocalComment(props.item.objectId, {
         comment: draftComment.value,
@@ -114,6 +120,13 @@ async function saveComment() {
       saved = true
     }
   }
+  catch (err) {
+    if (uStore.sessionKey === sessionKeyAtStart) {
+      toast.error(err instanceof Error
+        ? err.message
+        : t('message.update_error'))
+    }
+  }
   finally {
     loading.value = false
   }
@@ -121,16 +134,49 @@ async function saveComment() {
     await restoreEditFocus()
 }
 
+async function submitInlineReply() {
+  const text = replyDraft.value.trim()
+  if (!text)
+    return
+  const sessionKeyAtStart = uStore.sessionKey
+  loading.value = true
+  try {
+    await commentStore.replyToComment(props.item.objectId, text, { url: props.item.url })
+    if (uStore.sessionKey === sessionKeyAtStart) {
+      replyDraft.value = ''
+      isReplying.value = false
+      toast.success(t('dashboard.reply_sent'))
+      await commentStore.fetchCommentList()
+    }
+  }
+  catch (err) {
+    if (uStore.sessionKey === sessionKeyAtStart) {
+      toast.error(err instanceof Error
+        ? err.message
+        : t('message.update_error'))
+    }
+  }
+  finally {
+    loading.value = false
+  }
+}
+
 async function changeStatus(status: CommentStatus) {
   const actedPage = commentStore.currentPage
   const sessionKeyAtStart = uStore.sessionKey
-  const boundSession = { serverURL: uStore.serverURL, token: uStore.token }
   loading.value = true
   try {
-    const data = await updateComment(props.item.objectId, { status }, boundSession)
-    if (data.errno === 0 && uStore.sessionKey === sessionKeyAtStart) {
+    await commentStore.moderateComment(props.item.objectId, { status })
+    if (uStore.sessionKey === sessionKeyAtStart) {
       toast.success(t('dashboard.status_updated'))
       await reconcileCommentList(actedPage)
+    }
+  }
+  catch (err) {
+    if (uStore.sessionKey === sessionKeyAtStart) {
+      toast.error(err instanceof Error
+        ? err.message
+        : t('message.update_error'))
     }
   }
   finally {
@@ -173,6 +219,11 @@ const controlItems = computed(() => [
     show: true,
     icon: 'i-ri-reply-line',
     onClick: () => {
+      if (commentStore.capabilities.inlineReply) {
+        isReplying.value = !isReplying.value
+        isEditing.value = false
+        return
+      }
       router.push({
         query: {
           url: props.item.url,
@@ -247,6 +298,23 @@ const controlItems = computed(() => [
       class="comment-markdown max-w-none text-sm text-fg prose prose-sm"
       v-html="previewedHtml"
     />
+
+    <div v-if="isReplying" class="border-t border-border/60 pt-2.5 space-y-2.5">
+      <AppTextarea
+        v-model="replyDraft"
+        :aria-label="t('button.reply')"
+        :placeholder="t('placeholder.reply_content')"
+        :disabled="loading"
+      />
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <YlfButton variant="secondary" size="sm" :disabled="loading" @click="isReplying = false">
+          {{ t('button.cancel') }}
+        </YlfButton>
+        <YlfButton variant="primary" size="sm" :loading="loading" :disabled="!replyDraft.trim()" @click="submitInlineReply">
+          {{ t('button.send_reply') }}
+        </YlfButton>
+      </div>
+    </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
       <div class="flex flex-wrap items-center gap-1">

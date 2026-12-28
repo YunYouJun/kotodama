@@ -1,0 +1,210 @@
+import type {
+  CommentItem,
+  CommentList,
+  CommentProviderCapabilities,
+  CommentStatus,
+  KotodamaProvider,
+  ManagedSpaceSummary,
+  ProviderSession,
+} from './types'
+
+export const YUNLE_CAPABILITIES: CommentProviderCapabilities = Object.freeze({
+  spaces: true,
+  ownerFilter: false,
+  moderation: true,
+  batchModeration: true,
+  inlineReply: true,
+  pinning: true,
+  reports: true,
+})
+
+function normalizeBaseUrl(raw: string): string {
+  return raw.trim().replace(/\/+$/, '')
+}
+
+async function yunleRequest<T>(
+  baseUrl: string,
+  token: string,
+  path: string,
+  init: RequestInit = {},
+  signal?: AbortSignal,
+): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (init.body && !headers.has('Content-Type'))
+    headers.set('Content-Type', 'application/json')
+  if (token)
+    headers.set('Authorization', `Bearer ${token}`)
+
+  const res = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, {
+    ...init,
+    headers,
+    signal,
+  })
+  const text = await res.text()
+  const payload = text
+    ? JSON.parse(text) as Record<string, unknown>
+    : null
+  if (!res.ok) {
+    const code = typeof payload?.error === 'string'
+      ? payload.error
+      : ''
+    const message = typeof payload?.message === 'string'
+      ? payload.message
+      : (code || `HTTP ${res.status}`)
+    throw new Error(message)
+  }
+  return payload as T
+}
+
+function mapStatus(raw: string): CommentStatus {
+  if (raw === 'waiting')
+    return 'waiting'
+  if (raw === 'spam' || raw === 'rejected' || raw === 'deleted')
+    return 'spam'
+  return 'approved'
+}
+
+export async function verifyYunleAccess(serverURL: string, token: string): Promise<ManagedSpaceSummary[]> {
+  const res = await yunleRequest<{ spaces: ManagedSpaceSummary[] }>(
+    serverURL,
+    token,
+    '/v1/comments/manage/spaces',
+    { method: 'GET' },
+  )
+  return res.spaces ?? []
+}
+
+export function createYunleProvider(session: ProviderSession): KotodamaProvider {
+  const baseUrl = normalizeBaseUrl(session.serverURL)
+  const token = session.token
+
+  return {
+    kind: 'yunle',
+    capabilities: YUNLE_CAPABILITIES,
+    async listSpaces(signal) {
+      const res = await yunleRequest<{ spaces: ManagedSpaceSummary[] }>(
+        baseUrl,
+        token,
+        '/v1/comments/manage/spaces',
+        { method: 'GET' },
+        signal,
+      )
+      return res.spaces ?? []
+    },
+    async listComments(query, signal): Promise<CommentList> {
+      const params = new URLSearchParams({
+        page: String(query.page),
+        pageSize: '20',
+        status: query.filter.status,
+      })
+      const spaceKey = query.spaceKey ?? session.spaceKey
+      if (spaceKey)
+        params.set('spaceKey', spaceKey)
+      if (query.filter.keyword.trim())
+        params.set('keyword', query.filter.keyword.trim())
+
+      const raw = await yunleRequest<{
+        items: Array<{
+          comment: {
+            id: string
+            authorUserId?: string | null
+            guestNick?: string | null
+            guestEmail?: string | null
+            guestWebsite?: string | null
+            contentMd: string
+            contentHtml: string
+            status: string
+            isPinned: boolean
+            ipRegion?: string | null
+            uaSummary?: string | null
+            createdAt: string
+            updatedAt: string
+            parentId?: string | null
+            rootId?: string | null
+          }
+          spaceKey: string
+          canonicalKey: string
+        }>
+        page: number
+        pageSize: number
+        totalPages: number
+        waitingCount: number
+        spamCount: number
+      }>(baseUrl, token, `/v1/comments/manage/inbox?${params.toString()}`, { method: 'GET' }, signal)
+
+      const data: CommentItem[] = raw.items.map(row => ({
+        objectId: row.comment.id,
+        createdAt: row.comment.createdAt,
+        updatedAt: row.comment.updatedAt,
+        insertedAt: row.comment.createdAt,
+        comment: row.comment.contentMd,
+        pid: row.comment.parentId ?? '',
+        rid: row.comment.rootId ?? '',
+        status: mapStatus(row.comment.status),
+        ua: row.comment.uaSummary ?? '',
+        addr: row.comment.ipRegion ?? row.spaceKey,
+        url: row.canonicalKey,
+        nick: row.comment.guestNick ?? '匿名',
+        mail: row.comment.guestEmail ?? '',
+        link: row.comment.guestWebsite ?? '',
+        avatar: '',
+        type: 'guest',
+        label: row.comment.isPinned ? '置顶' : '',
+        ip: '',
+        user_id: row.comment.authorUserId ?? '',
+      }))
+
+      return {
+        data,
+        page: raw.page,
+        pageSize: raw.pageSize,
+        totalPages: raw.totalPages,
+        waitingCount: raw.waitingCount,
+        spamCount: raw.spamCount,
+      }
+    },
+    async updateComment(id, patch) {
+      await yunleRequest(
+        baseUrl,
+        token,
+        `/v1/comments/manage/comments/${encodeURIComponent(id)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            ...(patch.status
+              ? { status: patch.status }
+              : {}),
+            ...(patch.comment !== undefined
+              ? { contentMd: patch.comment }
+              : {}),
+            ...(typeof patch.isPinned === 'boolean'
+              ? { isPinned: patch.isPinned }
+              : {}),
+          }),
+        },
+      )
+    },
+    async replyComment(id, contentMd) {
+      await yunleRequest(
+        baseUrl,
+        token,
+        `/v1/comments/manage/comments/${encodeURIComponent(id)}/reply`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ contentMd }),
+        },
+      )
+    },
+    async deleteComment(id) {
+      await yunleRequest(
+        baseUrl,
+        token,
+        `/v1/comments/manage/comments/${encodeURIComponent(id)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'deleted' }),
+        },
+      )
+    },
+  }
+}

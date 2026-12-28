@@ -59,11 +59,26 @@ const ownerOptions = computed(() => [
       </YlfSegmentedControl>
 
       <YlfSegmentedControl
+        v-if="commentStore.capabilities.ownerFilter"
         v-model="commentStore.filter.owner"
         :options="ownerOptions"
         :label="t('owner.all')"
         size="sm"
       />
+
+      <select
+        v-else-if="commentStore.capabilities.spaces"
+        v-model="commentStore.selectedSpaceKey"
+        :aria-label="t('dashboard.space')"
+        class="h-8 border border-border rounded-ylf-sm bg-surface px-2.5 text-sm text-fg"
+      >
+        <option value="">
+          {{ t('dashboard.all_spaces') }}
+        </option>
+        <option v-for="space in commentStore.spaces" :key="space.id" :value="space.spaceKey">
+          {{ space.name }} ({{ space.spaceKey }})
+        </option>
+      </select>
     </div>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

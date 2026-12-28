@@ -4,17 +4,108 @@ import YlfButton from '@yunlefun/vue/components/YlfButton.vue'
 import YlfCard from '@yunlefun/vue/components/YlfCard.vue'
 import YlfCheckbox from '@yunlefun/vue/components/YlfCheckbox.vue'
 import YlfInput from '@yunlefun/vue/components/YlfInput.vue'
+import YlfSegmentedControl from '@yunlefun/vue/components/YlfSegmentedControl.vue'
 import { useI18n } from 'vue-i18n'
 import { useLogin } from '~/composables/login'
+import { toast } from '~/composables/toast'
+import { DEFAULT_YUNLE_API_URL, startYunleOidcLogin } from '~/composables/yunle-oidc'
 import { config } from '~/config'
+import { verifyYunleAccess } from '~/providers'
+import { useCommentStore } from '~/stores/comment'
 import { useUserStore } from '~/stores/user'
-import { getNsName, LOGIN_FORM_STORAGE_KEY, scrubLegacyStorage } from '~/utils'
-import { validatePassword, validateServerUrl, validateUsername } from '~/utils/validate'
+import { clearWalineClientSession, getNsName, LOGIN_FORM_STORAGE_KEY, scrubLegacyStorage } from '~/utils'
+import { normalizeServerUrl, validatePassword, validateServerUrl, validateUsername } from '~/utils/validate'
 
 const { t } = useI18n()
+const router = useRouter()
 const uStore = useUserStore()
+const commentStore = useCommentStore()
 
 scrubLegacyStorage()
+
+const activeProvider = ref<'waline' | 'yunle'>(uStore.provider === 'yunle'
+  ? 'yunle'
+  : 'waline')
+const providerOptions = computed(() => [
+  { label: 'Waline', value: 'waline' as const },
+  {
+    label: t('provider.yunle'),
+    value: 'yunle' as const,
+  },
+])
+
+const yunleForm = reactive({
+  serverURL: uStore.provider === 'yunle' && uStore.serverURL
+    ? uStore.serverURL
+    : DEFAULT_YUNLE_API_URL,
+  token: '',
+})
+const yunleErrors = reactive({
+  serverURL: '',
+  token: '',
+})
+const yunleLoading = ref(false)
+const yunleOidcLoading = ref(false)
+
+async function handleYunleOidcLogin() {
+  if (yunleOidcLoading.value || yunleLoading.value)
+    return
+  yunleErrors.serverURL = validateServerUrl(yunleForm.serverURL, t)
+  if (yunleErrors.serverURL)
+    return
+
+  yunleOidcLoading.value = true
+  try {
+    await startYunleOidcLogin({
+      serverURL: normalizeServerUrl(yunleForm.serverURL),
+    })
+  }
+  catch (err) {
+    yunleOidcLoading.value = false
+    toast.error(err instanceof Error && err.message
+      ? err.message
+      : t('login.yunle_oidc_error'))
+  }
+}
+
+async function handleYunleLogin() {
+  if (yunleLoading.value)
+    return
+  yunleErrors.serverURL = validateServerUrl(yunleForm.serverURL, t)
+  yunleErrors.token = yunleForm.token.trim()
+    ? ''
+    : t('login.yunle_token_required')
+  if (yunleErrors.serverURL || yunleErrors.token)
+    return
+
+  yunleLoading.value = true
+  try {
+    const normalized = normalizeServerUrl(yunleForm.serverURL)
+    const token = yunleForm.token.trim()
+    const spaces = await verifyYunleAccess(normalized, token)
+    uStore.setSession({
+      provider: 'yunle',
+      serverURL: normalized,
+      token,
+      email: '',
+      url: '',
+      displayName: t('provider.yunle'),
+      spaceKey: spaces[0]?.spaceKey || '',
+    })
+    clearWalineClientSession()
+    commentStore.resetComments()
+    await router.push('/dashboard')
+    toast.success(t('message.login_success'))
+  }
+  catch (err) {
+    toast.error(err instanceof Error && err.message
+      ? err.message
+      : t('message.load_error'))
+  }
+  finally {
+    yunleLoading.value = false
+  }
+}
 
 const persistedForm = useStorage(LOGIN_FORM_STORAGE_KEY, {
   serverURL: uStore.serverURL,
@@ -92,11 +183,108 @@ function resetLoginForm() {
           {{ t('login.title') }}
         </h1>
         <p class="text-sm text-fg-muted">
-          {{ t('login.subtitle') }}
+          {{ activeProvider === 'yunle' ? t('login.yunle_subtitle') : t('login.subtitle') }}
         </p>
       </div>
 
-      <form class="space-y-4" novalidate @submit.prevent="handleLogin">
+      <div class="flex justify-center">
+        <YlfSegmentedControl
+          v-model="activeProvider"
+          :options="providerOptions"
+          :label="t('provider.label')"
+          size="sm"
+        />
+      </div>
+
+      <div v-if="activeProvider === 'yunle'" class="space-y-4">
+        <AppField
+          id="yunle-server-url"
+          v-slot="{ describedBy }"
+          :label="t('login.yunle_server_url_label')"
+          :error="yunleErrors.serverURL"
+          required
+        >
+          <YlfInput
+            id="yunle-server-url"
+            v-model="yunleForm.serverURL"
+            name="yunleServerURL"
+            type="url"
+            autocomplete="url"
+            required
+            :disabled="yunleLoading || yunleOidcLoading"
+            :aria-describedby="describedBy"
+            :placeholder="DEFAULT_YUNLE_API_URL"
+            :invalid="Boolean(yunleErrors.serverURL)"
+            @input="yunleErrors.serverURL = ''"
+          />
+        </AppField>
+
+        <div class="pt-1">
+          <YlfButton
+            variant="primary"
+            block
+            :loading="yunleOidcLoading"
+            :disabled="yunleLoading"
+            @click="handleYunleOidcLogin"
+          >
+            <template #icon>
+              <span v-if="!yunleOidcLoading" class="i-ri-shield-user-line" />
+            </template>
+            {{ t('login.yunle_oidc_button') }}
+          </YlfButton>
+        </div>
+
+        <p class="text-xs text-fg-subtle">
+          {{ t('login.yunle_oidc_hint') }}
+        </p>
+
+        <details class="border-t border-border pt-3 text-left">
+          <summary class="cursor-pointer select-none text-xs text-fg-muted hover:text-fg">
+            {{ t('login.yunle_manual_toggle') }}
+          </summary>
+
+          <form class="mt-3 space-y-3" novalidate @submit.prevent="handleYunleLogin">
+            <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="yunleLoading || yunleOidcLoading" />
+
+            <AppField
+              id="yunle-token"
+              v-slot="{ describedBy }"
+              :label="t('login.yunle_token_label')"
+              :error="yunleErrors.token"
+              required
+            >
+              <AppPasswordInput
+                id="yunle-token"
+                v-model="yunleForm.token"
+                name="yunleToken"
+                autocomplete="off"
+                required
+                :disabled="yunleLoading || yunleOidcLoading"
+                :aria-describedby="describedBy"
+                :placeholder="t('placeholder.yunle_token')"
+                :invalid="Boolean(yunleErrors.token)"
+                @update:model-value="yunleErrors.token = ''"
+              />
+            </AppField>
+
+            <p class="text-xs text-fg-subtle">
+              {{ t('login.yunle_hint') }}
+            </p>
+
+            <YlfButton
+              variant="secondary"
+              block
+              :loading="yunleLoading"
+              :disabled="yunleOidcLoading"
+              @click="handleYunleLogin"
+            >
+              {{ t('login.yunle_manual_submit') }}
+            </YlfButton>
+          </form>
+        </details>
+      </div>
+
+      <form v-else class="space-y-4" novalidate @submit.prevent="handleLogin">
         <!-- Hidden submit allows native Enter-key submission alongside YlfButton -->
         <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="loading" />
 
@@ -200,7 +388,7 @@ function resetLoginForm() {
         </div>
       </form>
 
-      <div class="flex items-center justify-between border-t border-border pt-4">
+      <div v-if="activeProvider === 'waline'" class="flex items-center justify-between border-t border-border pt-4">
         <RouterLink v-slot="{ href, navigate }" custom to="/register">
           <YlfButton tag="a" :href="href" variant="ghost" size="sm" @click="navigate">
             {{ t('button.register') }}
