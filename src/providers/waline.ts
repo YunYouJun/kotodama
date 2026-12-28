@@ -9,6 +9,7 @@ export const WALINE_CAPABILITIES: CommentProviderCapabilities = Object.freeze({
   inlineReply: false,
   pinning: false,
   reports: false,
+  importExport: false,
 })
 
 export function createWalineProvider(session: ProviderSession): KotodamaProvider {

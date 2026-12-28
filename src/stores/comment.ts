@@ -1,5 +1,5 @@
 import type { CommentItem, CommentList, CommentParams, CommentStatus } from '~/api/comment'
-import type { ManagedSpaceSummary } from '~/providers'
+import type { ManagedSpaceSummary, WalineImportDumpPayload, YunleImportResult } from '~/providers'
 import { watchDebounced } from '@vueuse/core'
 import axios from 'axios'
 import { acceptHMRUpdate, defineStore } from 'pinia'
@@ -161,6 +161,22 @@ export const useCommentStore = defineStore('comment', () => {
     await activeProvider.value.deleteComment(id)
   }
 
+  async function importWalineDump(
+    spaceKey: string,
+    dump: WalineImportDumpPayload,
+    options?: { dryRun?: boolean, legacySource?: string },
+  ): Promise<YunleImportResult> {
+    if (!activeProvider.value.importWalineDump)
+      throw new Error('Import is not supported by current provider')
+    return await activeProvider.value.importWalineDump(spaceKey, dump, options)
+  }
+
+  async function exportSpace(spaceKey: string): Promise<unknown> {
+    if (!activeProvider.value.exportSpace)
+      throw new Error('Export is not supported by current provider')
+    return await activeProvider.value.exportSpace(spaceKey)
+  }
+
   watchDebounced(
     () => [
       filter.status,
@@ -207,6 +223,8 @@ export const useCommentStore = defineStore('comment', () => {
     moderateComment,
     replyToComment,
     removeComment,
+    importWalineDump,
+    exportSpace,
     resetComments,
     updateLocalComment,
   }

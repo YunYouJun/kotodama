@@ -180,3 +180,32 @@ theme:
   dark: 深色模式
   system: 跟随系统
   current: 主题模式：{mode}
+
+import_export:
+  trigger: 导入 / 导出
+  title: 导入与导出历史评论
+  description: 支持幂等导入 Waline 后台导出的 JSON 或 LeanCloud 备份 JSON（自动转换历史 HTML 与表情标签），并支持导出当前空间全部数据。
+  import_title: 导入评论 JSON
+  import_hint: 选择 .json 文件后将先执行预演统计（不写入数据库），确认无误后再导入。
+  previewing: 正在解析并预演导入…
+  preview_title: 预演统计
+  result_title: 导入结果
+  dry_run: 预演
+  applied: 已完成
+  confirm_import: 确认导入
+  export_title: 导出空间数据
+  export_hint: 下载当前空间的完整主题、别名与评论 JSON 备份。
+  export_button: 导出 JSON
+  invalid_json: JSON 文件格式无效，请检查后重试。
+  invalid_file: 未识别为 Waline 或 LeanCloud 评论导出文件（缺少 Comment 数组）。
+  action_failed: 操作失败，请稍后重试。
+  import_success: 导入完成：新增 {inserted} 条，跳过 {skipped} 条。
+  export_success: 导出文件已开始下载。
+  stat_total: 评论总数
+  stat_approved: 已通过
+  stat_waiting: 待审核
+  stat_spam: 垃圾
+  stat_threads: 主题数
+  stat_aliases: 别名数
+  stat_inserted: 新增评论
+  stat_skipped: 跳过重复

@@ -180,3 +180,32 @@ theme:
   dark: Dark
   system: System
   current: 'Theme: {mode}'
+
+import_export:
+  trigger: Import / Export
+  title: Import & Export Comments
+  description: Idempotently import Waline admin JSON or LeanCloud backup JSON (legacy HTML and emoji tags are normalized automatically), or export space data.
+  import_title: Import comments JSON
+  import_hint: Select a .json file to run a dry-run preview before writing any records.
+  previewing: Parsing and running dry-run preview…
+  preview_title: Dry-run preview
+  result_title: Import result
+  dry_run: Dry run
+  applied: Done
+  confirm_import: Confirm import
+  export_title: Export space data
+  export_hint: Download threads, aliases, and comments as a JSON backup.
+  export_button: Export JSON
+  invalid_json: Invalid JSON file. Please verify the file and try again.
+  invalid_file: Unrecognized Waline or LeanCloud export format (missing Comment array).
+  action_failed: Operation failed. Please try again.
+  import_success: 'Import complete: {inserted} inserted, {skipped} skipped.'
+  export_success: Export download started.
+  stat_total: Total
+  stat_approved: Approved
+  stat_waiting: Waiting
+  stat_spam: Spam
+  stat_threads: Threads
+  stat_aliases: Aliases
+  stat_inserted: Inserted
+  stat_skipped: Skipped
