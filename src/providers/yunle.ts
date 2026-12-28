@@ -6,6 +6,8 @@ import type {
   KotodamaProvider,
   ManagedSpaceSummary,
   ProviderSession,
+  WalineImportDumpPayload,
+  YunleImportResult,
 } from './types'
 
 export const YUNLE_CAPABILITIES: CommentProviderCapabilities = Object.freeze({
@@ -16,7 +18,56 @@ export const YUNLE_CAPABILITIES: CommentProviderCapabilities = Object.freeze({
   inlineReply: true,
   pinning: true,
   reports: true,
+  importExport: true,
 })
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function asRecordArray(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value))
+    return []
+  return value.filter(isRecord)
+}
+
+/**
+ * Normalize LeanCloud export (`{ classes: { Comment, Counter, Users } }`),
+ * Waline official admin export (`{ type: 'waline', data: { Comment, Counter, Users } }`),
+ * or direct table maps (`{ Comment, Counter?, Users? }`) into the import API shape.
+ */
+export function normalizeWalineImportDump(raw: unknown): WalineImportDumpPayload {
+  if (!isRecord(raw))
+    throw new Error('INVALID_JSON_OBJECT')
+
+  const exportedAt = typeof raw.exportedAt === 'string'
+    ? raw.exportedAt
+    : (typeof raw.time === 'number'
+        ? new Date(raw.time).toISOString()
+        : undefined)
+
+  let source: Record<string, unknown> | null = null
+  if (isRecord(raw.classes))
+    source = raw.classes
+  else if (isRecord(raw.data))
+    source = raw.data
+  else if (Array.isArray(raw.Comment))
+    source = raw
+
+  if (!source || !Array.isArray(source.Comment))
+    throw new Error('MISSING_COMMENT_ARRAY')
+
+  return {
+    ...(exportedAt
+      ? { exportedAt }
+      : {}),
+    classes: {
+      Comment: asRecordArray(source.Comment),
+      Counter: asRecordArray(source.Counter),
+      Users: asRecordArray(source.Users),
+    },
+  }
+}
 
 function normalizeBaseUrl(raw: string): string {
   return raw.trim().replace(/\/+$/, '')
@@ -204,6 +255,31 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
           method: 'PATCH',
           body: JSON.stringify({ status: 'deleted' }),
         },
+      )
+    },
+    async importWalineDump(spaceKey, dump, options = {}) {
+      return await yunleRequest<YunleImportResult>(
+        baseUrl,
+        token,
+        `/v1/comments/manage/spaces/${encodeURIComponent(spaceKey)}/import`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            dump,
+            dryRun: options.dryRun !== false,
+            ...(options.legacySource
+              ? { legacySource: options.legacySource }
+              : {}),
+          }),
+        },
+      )
+    },
+    async exportSpace(spaceKey) {
+      return await yunleRequest<unknown>(
+        baseUrl,
+        token,
+        `/v1/comments/manage/spaces/${encodeURIComponent(spaceKey)}/export`,
+        { method: 'GET' },
       )
     },
   }

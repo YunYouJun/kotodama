@@ -46,17 +46,20 @@ const serverHost = computed(() => {
         </p>
       </div>
 
-      <YlfButton
-        variant="secondary"
-        size="sm"
-        :loading="commentStore.loading"
-        @click="commentStore.fetchCommentList()"
-      >
-        <template #icon>
-          <span v-if="!commentStore.loading" class="i-ri-refresh-line" />
-        </template>
-        {{ t('button.refresh') }}
-      </YlfButton>
+      <div class="flex items-center gap-2">
+        <ImportExportDialog />
+        <YlfButton
+          variant="secondary"
+          size="sm"
+          :loading="commentStore.loading"
+          @click="commentStore.fetchCommentList()"
+        >
+          <template #icon>
+            <span v-if="!commentStore.loading" class="i-ri-refresh-line" />
+          </template>
+          {{ t('button.refresh') }}
+        </YlfButton>
+      </div>
     </div>
 
     <CommentTable />
