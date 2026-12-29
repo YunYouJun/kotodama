@@ -11,8 +11,14 @@ export const SESSION_STORAGE_KEY = getNsName('session')
 
 export interface StoredSession {
   provider?: ProviderKind
+  sessionId?: string
   serverURL: string
   token: string
+  refreshToken?: string
+  expiresAt?: number
+  oidcIssuer?: string
+  oidcClientId?: string
+  oidcResource?: string
   email: string
   url: string
   displayName?: string

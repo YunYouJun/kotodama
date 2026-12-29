@@ -34,7 +34,7 @@ const navItems = computed(() => {
 
   return [
     primaryItem,
-    ...(isLoggedIn.value
+    ...(isLoggedIn.value && uStore.provider === 'waline'
       ? [
           {
             to: '/user',
@@ -72,9 +72,15 @@ async function toggleLocales() {
 }
 
 function exit() {
+  const previousProvider = uStore.provider
   logout()
-  router.push('/login')
+  router.push({
+    path: '/login',
+    query: { provider: previousProvider },
+  })
 }
+
+const userLabel = computed(() => uStore.displayName || uStore.email || '')
 </script>
 
 <template>
@@ -149,6 +155,14 @@ function exit() {
             <span class="i-ri-github-line" aria-hidden="true" />
           </YlfButton>
         </YlfTooltip>
+
+        <span
+          v-if="isLoggedIn && userLabel"
+          class="hidden max-w-40 truncate rounded-full bg-surface-inset px-2.5 py-1 text-xs text-fg-muted font-medium md:inline-flex"
+          :title="userLabel"
+        >
+          {{ userLabel }}
+        </span>
 
         <YlfTooltip v-if="isLoggedIn" :content="t('button.exit')">
           <YlfButton

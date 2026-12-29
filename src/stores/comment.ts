@@ -4,8 +4,16 @@ import { watchDebounced } from '@vueuse/core'
 import axios from 'axios'
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { toast } from '~/composables/toast'
+import {
+  DEFAULT_YUNLE_AUTH_ISSUER,
+  DEFAULT_YUNLE_CLIENT_ID,
+  DEFAULT_YUNLE_RESOURCE,
+  refreshYunleOidcToken,
+} from '~/composables/yunle-oidc'
 import { createProvider } from '~/providers'
 import { useUserStore } from '~/stores/user'
+
+const TOKEN_REFRESH_SKEW_MS = 30_000
 
 export const useCommentStore = defineStore('comment', () => {
   const { t } = useI18n()
@@ -15,6 +23,8 @@ export const useCommentStore = defineStore('comment', () => {
   const currentPage = ref(1)
   const spaces = ref<ManagedSpaceSummary[]>([])
   const selectedSpaceKey = ref('')
+  const authExpiredTick = ref(0)
+  let authExpiredHandled = false
 
   const filter = reactive<CommentParams['filter']>({
     owner: 'all',
@@ -26,10 +36,63 @@ export const useCommentStore = defineStore('comment', () => {
   const loadedSessionKey = ref('')
   const activeSessionKey = computed(() => uStore.sessionKey)
 
+  async function refreshAccessToken(): Promise<string | null> {
+    if (!uStore.refreshToken)
+      return null
+    const result = await refreshYunleOidcToken({
+      issuer: uStore.oidcIssuer || DEFAULT_YUNLE_AUTH_ISSUER,
+      clientId: uStore.oidcClientId || DEFAULT_YUNLE_CLIENT_ID,
+      resource: uStore.oidcResource || DEFAULT_YUNLE_RESOURCE,
+      refreshToken: uStore.refreshToken,
+    })
+    if (result.ok) {
+      authExpiredHandled = false
+      uStore.updateTokens({
+        token: result.accessToken,
+        refreshToken: result.refreshToken,
+        expiresAt: result.expiresAt,
+      })
+      return result.accessToken
+    }
+    if (result.invalidGrant) {
+      uStore.clearToken()
+      return null
+    }
+    return null
+  }
+
+  async function getAccessToken(): Promise<string> {
+    if (uStore.refreshToken && uStore.expiresAt && Date.now() >= uStore.expiresAt - TOKEN_REFRESH_SKEW_MS) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed)
+        return refreshed
+    }
+    return uStore.token
+  }
+
+  function onAuthExpired(): void {
+    if (authExpiredHandled)
+      return
+    authExpiredHandled = true
+    if (uStore.token || uStore.refreshToken)
+      uStore.clearToken()
+    toast.error(t('message.session_expired'))
+    authExpiredTick.value += 1
+  }
+
   const activeProvider = computed(() => createProvider(uStore.provider, {
     serverURL: uStore.serverURL,
-    token: uStore.token,
-    spaceKey: selectedSpaceKey.value || uStore.spaceKey || undefined,
+    token: uStore.provider === 'yunle'
+      ? ''
+      : uStore.token,
+    spaceKey: selectedSpaceKey.value || undefined,
+    ...(uStore.provider === 'yunle'
+      ? {
+          getAccessToken,
+          refreshAccessToken,
+          onAuthExpired,
+        }
+      : {}),
   }))
 
   const capabilities = computed(() => activeProvider.value.capabilities)
@@ -54,7 +117,18 @@ export const useCommentStore = defineStore('comment', () => {
     spaces.value = nextSpaces
   }
 
+  function setSelectedSpaceKey(spaceKey: string, options?: { silent?: boolean }): void {
+    const normalized = spaceKey.trim()
+    if (selectedSpaceKey.value === normalized)
+      return
+    if (options?.silent)
+      suppressNextFilterFetch = true
+    selectedSpaceKey.value = normalized
+  }
+
   watch(activeSessionKey, () => {
+    if (uStore.token)
+      authExpiredHandled = false
     currentPage.value = 1
     if (selectedSpaceKey.value !== (uStore.spaceKey || '')) {
       suppressNextFilterFetch = true
@@ -108,7 +182,7 @@ export const useCommentStore = defineStore('comment', () => {
       const data = await provider.listComments({
         page: requestedPage,
         filter,
-        spaceKey: selectedSpaceKey.value || undefined,
+        spaceKey: selectedSpaceKey.value,
       }, controller.signal)
       if (requestId !== latestRequestId || requestSessionKey !== activeSessionKey.value)
         return
@@ -214,10 +288,12 @@ export const useCommentStore = defineStore('comment', () => {
     currentPage,
     spaces,
     selectedSpaceKey,
+    authExpiredTick,
     capabilities,
     commentListInfo,
     loadedSessionKey,
     setSpaces,
+    setSelectedSpaceKey,
     fetchSpaces,
     fetchCommentList,
     moderateComment,

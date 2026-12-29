@@ -17,22 +17,50 @@ import { clearWalineClientSession, getNsName, LOGIN_FORM_STORAGE_KEY, scrubLegac
 import { normalizeServerUrl, validatePassword, validateServerUrl, validateUsername } from '~/utils/validate'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const uStore = useUserStore()
 const commentStore = useCommentStore()
 
 scrubLegacyStorage()
 
-const activeProvider = ref<'waline' | 'yunle'>(uStore.provider === 'yunle'
-  ? 'yunle'
-  : 'waline')
+const persistedForm = useStorage(LOGIN_FORM_STORAGE_KEY, {
+  serverURL: uStore.serverURL,
+  email: uStore.email,
+  recaptchaV3Key: '',
+})
+
+function resolveInitialProvider(): 'waline' | 'yunle' {
+  if (route.query.provider === 'waline')
+    return 'waline'
+  if (route.query.provider === 'yunle')
+    return 'yunle'
+  if (uStore.provider === 'yunle')
+    return 'yunle'
+  if (!uStore.serverURL && !persistedForm.value.serverURL)
+    return 'yunle'
+  return 'waline'
+}
+
+const activeProvider = ref<'waline' | 'yunle'>(resolveInitialProvider())
 const providerOptions = computed(() => [
-  { label: 'Waline', value: 'waline' as const },
   {
     label: t('provider.yunle'),
     value: 'yunle' as const,
   },
+  { label: 'Waline', value: 'waline' as const },
 ])
+
+watch(() => route.query.provider, (next) => {
+  if (next === 'waline' || next === 'yunle')
+    activeProvider.value = next
+})
+
+const requestedSpace = computed(() =>
+  typeof route.query.space === 'string'
+    ? route.query.space.trim()
+    : '',
+)
 
 const yunleForm = reactive({
   serverURL: uStore.provider === 'yunle' && uStore.serverURL
@@ -58,6 +86,7 @@ async function handleYunleOidcLogin() {
   try {
     await startYunleOidcLogin({
       serverURL: normalizeServerUrl(yunleForm.serverURL),
+      returnSpace: requestedSpace.value || undefined,
     })
   }
   catch (err) {
@@ -83,6 +112,7 @@ async function handleYunleLogin() {
     const normalized = normalizeServerUrl(yunleForm.serverURL)
     const token = yunleForm.token.trim()
     const spaces = await verifyYunleAccess(normalized, token)
+    const returnSpace = requestedSpace.value
     uStore.setSession({
       provider: 'yunle',
       serverURL: normalized,
@@ -90,11 +120,18 @@ async function handleYunleLogin() {
       email: '',
       url: '',
       displayName: t('provider.yunle'),
-      spaceKey: spaces[0]?.spaceKey || '',
+      spaceKey: returnSpace,
     })
     clearWalineClientSession()
     commentStore.resetComments()
-    await router.push('/dashboard')
+    commentStore.setSpaces(spaces)
+    commentStore.setSelectedSpaceKey(returnSpace, { silent: true })
+    await router.push(returnSpace
+      ? {
+          path: '/dashboard',
+          query: { space: returnSpace },
+        }
+      : '/dashboard')
     toast.success(t('message.login_success'))
   }
   catch (err) {
@@ -106,12 +143,6 @@ async function handleYunleLogin() {
     yunleLoading.value = false
   }
 }
-
-const persistedForm = useStorage(LOGIN_FORM_STORAGE_KEY, {
-  serverURL: uStore.serverURL,
-  email: uStore.email,
-  recaptchaV3Key: '',
-})
 
 const secretForm = reactive({
   code: '',
@@ -151,6 +182,8 @@ const { handleLogin, loading } = useLogin(loginForm, {
 })
 
 onMounted(() => {
+  if (activeProvider.value !== 'waline')
+    return
   if (!persistedForm.value.serverURL)
     focusById('login-server-url')
   else if (!persistedForm.value.email)
