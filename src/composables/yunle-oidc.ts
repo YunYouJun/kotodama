@@ -33,6 +33,7 @@ interface StoredOidcTransaction {
   scope: string
   state: string
   codeVerifier: string
+  returnSpace?: string
   expiresAt: number
 }
 
@@ -42,15 +43,45 @@ export interface StartYunleOidcOptions {
   clientId?: string
   resource?: string
   scope?: string
+  returnSpace?: string
 }
 
 export interface YunleOidcSessionResult {
   serverURL: string
   accessToken: string
+  refreshToken?: string
+  expiresIn?: number
+  expiresAt?: number
+  issuer: string
+  clientId: string
+  resource: string
   displayName: string
   email: string
-  expiresIn?: number
+  returnSpace?: string
 }
+
+export interface RefreshYunleOidcOptions {
+  issuer: string
+  clientId: string
+  resource: string
+  refreshToken: string
+}
+
+export type RefreshYunleOidcResult
+  = | {
+    ok: true
+    accessToken: string
+    refreshToken?: string
+    expiresIn?: number
+    expiresAt?: number
+  }
+  | {
+    ok: false
+    invalidGrant: boolean
+    message: string
+  }
+
+const inFlightRefresh = new Map<string, Promise<RefreshYunleOidcResult>>()
 
 function encodeBase64Url(bytes: Uint8Array): string {
   let binary = ''
@@ -151,6 +182,7 @@ export async function startYunleOidcLogin(options: StartYunleOidcOptions): Promi
   const codeVerifier = generateRandomBase64Url(32)
   const codeChallenge = await derivePkceChallenge(codeVerifier)
 
+  const returnSpace = options.returnSpace?.trim() || undefined
   const tx: StoredOidcTransaction = {
     v: 1,
     serverURL,
@@ -161,6 +193,9 @@ export async function startYunleOidcLogin(options: StartYunleOidcOptions): Promi
     scope,
     state,
     codeVerifier,
+    ...(returnSpace
+      ? { returnSpace }
+      : {}),
     expiresAt: Date.now() + TRANSACTION_TTL_MS,
   }
   sessionStorage.setItem(OIDC_TX_STORAGE_KEY, JSON.stringify(tx))
@@ -259,6 +294,19 @@ export async function completeYunleOidcCallback(search = typeof window !== 'unde
   if (!accessToken)
     throw new Error('Token endpoint did not return access_token')
 
+  const refreshToken = typeof tokenPayload.refresh_token === 'string' && tokenPayload.refresh_token.trim()
+    ? tokenPayload.refresh_token.trim()
+    : undefined
+  const expiresIn = typeof tokenPayload.expires_in === 'number' && Number.isFinite(tokenPayload.expires_in) && tokenPayload.expires_in > 0
+    ? tokenPayload.expires_in
+    : undefined
+  const expiresAt = expiresIn !== undefined
+    ? Date.now() + expiresIn * 1000
+    : undefined
+  const returnSpace = typeof tx.returnSpace === 'string' && tx.returnSpace.trim()
+    ? tx.returnSpace.trim()
+    : undefined
+
   let displayName = ''
   let email = ''
   try {
@@ -289,10 +337,139 @@ export async function completeYunleOidcCallback(search = typeof window !== 'unde
   return {
     serverURL: tx.serverURL,
     accessToken,
+    ...(refreshToken
+      ? { refreshToken }
+      : {}),
+    ...(expiresIn !== undefined
+      ? { expiresIn }
+      : {}),
+    ...(expiresAt !== undefined
+      ? { expiresAt }
+      : {}),
+    issuer: expectedIssuer,
+    clientId: tx.clientId,
+    resource: tx.resource,
     displayName,
     email,
-    ...(typeof tokenPayload.expires_in === 'number' && Number.isFinite(tokenPayload.expires_in)
-      ? { expiresIn: tokenPayload.expires_in }
+    ...(returnSpace
+      ? { returnSpace }
       : {}),
+  }
+}
+
+export async function refreshYunleOidcToken(options: RefreshYunleOidcOptions): Promise<RefreshYunleOidcResult> {
+  const tokenKey = options.refreshToken.trim()
+  if (!tokenKey) {
+    return {
+      ok: false,
+      invalidGrant: true,
+      message: 'Missing refresh token',
+    }
+  }
+
+  const existing = inFlightRefresh.get(tokenKey)
+  if (existing)
+    return existing
+
+  const work = (async (): Promise<RefreshYunleOidcResult> => {
+    try {
+      const expectedIssuer = normalizeIssuer(options.issuer)
+      const body = new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: tokenKey,
+        client_id: options.clientId.trim(),
+        resource: options.resource.trim(),
+      })
+
+      const tokenRes = await fetch(`${expectedIssuer}/oauth2/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Accept': 'application/json',
+        },
+        body: body.toString(),
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+      })
+
+      const tokenText = await tokenRes.text()
+      let tokenPayload: Record<string, unknown> = {}
+      if (tokenText) {
+        try {
+          tokenPayload = JSON.parse(tokenText) as Record<string, unknown>
+        }
+        catch {
+          tokenPayload = {}
+        }
+      }
+
+      if (!tokenRes.ok) {
+        const errorCode = typeof tokenPayload.error === 'string'
+          ? tokenPayload.error
+          : ''
+        const message = typeof tokenPayload.error_description === 'string'
+          ? tokenPayload.error_description
+          : (errorCode || `Token refresh failed (HTTP ${tokenRes.status})`)
+        const invalidGrant = tokenRes.status === 400
+          || tokenRes.status === 401
+          || errorCode === 'invalid_grant'
+          || errorCode === 'invalid_token'
+        return { ok: false, invalidGrant, message }
+      }
+
+      const accessToken = typeof tokenPayload.access_token === 'string'
+        ? tokenPayload.access_token.trim()
+        : ''
+      if (!accessToken) {
+        return {
+          ok: false,
+          invalidGrant: false,
+          message: 'Token endpoint did not return access_token',
+        }
+      }
+
+      const refreshToken = typeof tokenPayload.refresh_token === 'string' && tokenPayload.refresh_token.trim()
+        ? tokenPayload.refresh_token.trim()
+        : undefined
+      const expiresIn = typeof tokenPayload.expires_in === 'number' && Number.isFinite(tokenPayload.expires_in) && tokenPayload.expires_in > 0
+        ? tokenPayload.expires_in
+        : undefined
+      const expiresAt = expiresIn !== undefined
+        ? Date.now() + expiresIn * 1000
+        : undefined
+
+      return {
+        ok: true,
+        accessToken,
+        ...(refreshToken
+          ? { refreshToken }
+          : {}),
+        ...(expiresIn !== undefined
+          ? { expiresIn }
+          : {}),
+        ...(expiresAt !== undefined
+          ? { expiresAt }
+          : {}),
+      }
+    }
+    catch (err) {
+      return {
+        ok: false,
+        invalidGrant: false,
+        message: err instanceof Error && err.message
+          ? err.message
+          : 'Token refresh failed',
+      }
+    }
+  })()
+
+  inFlightRefresh.set(tokenKey, work)
+  try {
+    return await work
+  }
+  finally {
+    if (inFlightRefresh.get(tokenKey) === work)
+      inFlightRefresh.delete(tokenKey)
   }
 }

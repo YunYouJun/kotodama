@@ -123,7 +123,19 @@ dashboard:
   status_updated: 评论状态已更新
   reply_sent: 回复已发送
   space: 空间
-  all_spaces: 全部空间
+  all_spaces: 全部应用
+  switch_space: 切换应用空间
+  all_spaces_desc: 聚合查看 {count} 个应用的评论
+  search_spaces: 搜索应用或空间 Key…
+  no_spaces: 暂无可管理的评论空间
+  space_kind_app: 应用
+  space_kind_blog: 博客
+  space_kind_site: 站点
+  space_kind_cms: 内容管理
+  waiting_short: '{count} 待审'
+  reported_count: '{count} 举报'
+  role_viewer: 只读
+  filter_by_space: 仅看「{name}」的评论
   page_info: 第 {page} / {total} 页
   author: 发布者
   content: 评论内容
@@ -152,6 +164,7 @@ message:
   password_not_same: 两次输入的密码不一致！
   input_new_password: 请输入新的密码
   input_password_again: 请再次输入密码
+  session_expired: 登录会话已过期，请重新登录。
 
 user:
   subtitle: 管理你的 Waline 个人资料与登录密码

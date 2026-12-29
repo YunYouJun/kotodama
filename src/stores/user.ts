@@ -6,8 +6,14 @@ import { clearWalineClientSession, getNsName, SESSION_STORAGE_KEY } from '~/util
 function emptySession(): StoredSession {
   return {
     provider: 'waline',
+    sessionId: '',
     serverURL: '',
     token: '',
+    refreshToken: '',
+    expiresAt: 0,
+    oidcIssuer: '',
+    oidcClientId: '',
+    oidcResource: '',
     email: '',
     url: '',
     displayName: '',
@@ -116,16 +122,35 @@ export const useUserStore = defineStore('user', () => {
     },
   })
 
+  const refreshToken = computed(() => session.value.refreshToken || '')
+  const expiresAt = computed(() => session.value.expiresAt || 0)
+  const oidcIssuer = computed(() => session.value.oidcIssuer || '')
+  const oidcClientId = computed(() => session.value.oidcClientId || '')
+  const oidcResource = computed(() => session.value.oidcResource || '')
+
   const recaptchaV3Key = useStorage(getNsName('recaptchaV3Key'), '')
-  const sessionKey = computed(() => `${provider.value}|${session.value.serverURL}|${session.value.token}`)
+  const sessionKey = computed(() => {
+    if (provider.value === 'yunle')
+      return `${provider.value}|${session.value.serverURL}|${session.value.sessionId || (session.value.token ? 'active' : '')}`
+    return `${provider.value}|${session.value.serverURL}|${session.value.token}`
+  })
 
   function setSession(next: StoredSession): void {
+    const nextToken = next.token || ''
     commitSession({
       provider: next.provider === 'yunle'
         ? 'yunle'
         : 'waline',
+      sessionId: next.sessionId || (nextToken
+        ? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+        : ''),
       serverURL: next.serverURL,
-      token: next.token,
+      token: nextToken,
+      refreshToken: next.refreshToken || '',
+      expiresAt: next.expiresAt || 0,
+      oidcIssuer: next.oidcIssuer || '',
+      oidcClientId: next.oidcClientId || '',
+      oidcResource: next.oidcResource || '',
       email: next.email,
       url: next.url,
       displayName: next.displayName || '',
@@ -133,10 +158,26 @@ export const useUserStore = defineStore('user', () => {
     })
   }
 
+  function updateTokens(patch: { token: string, refreshToken?: string, expiresAt?: number }): void {
+    commitSession({
+      ...session.value,
+      token: patch.token,
+      refreshToken: patch.refreshToken !== undefined
+        ? patch.refreshToken
+        : (session.value.refreshToken || ''),
+      expiresAt: patch.expiresAt !== undefined
+        ? patch.expiresAt
+        : (session.value.expiresAt || 0),
+    })
+  }
+
   function clearToken(): void {
     commitSession({
       ...session.value,
+      sessionId: '',
       token: '',
+      refreshToken: '',
+      expiresAt: 0,
     })
   }
 
@@ -145,6 +186,11 @@ export const useUserStore = defineStore('user', () => {
     sessionKey,
     provider,
     token,
+    refreshToken,
+    expiresAt,
+    oidcIssuer,
+    oidcClientId,
+    oidcResource,
     serverURL,
     /**
      * user website url
@@ -155,6 +201,7 @@ export const useUserStore = defineStore('user', () => {
     spaceKey,
     recaptchaV3Key,
     setSession,
+    updateTokens,
     clearToken,
   }
 })

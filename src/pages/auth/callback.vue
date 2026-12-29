@@ -21,19 +21,31 @@ onMounted(async () => {
   try {
     const result = await completeYunleOidcCallback()
     const spaces = await verifyYunleAccess(result.serverURL, result.accessToken)
+    const returnSpace = result.returnSpace?.trim() || ''
     uStore.setSession({
       provider: 'yunle',
       serverURL: result.serverURL,
       token: result.accessToken,
+      refreshToken: result.refreshToken,
+      expiresAt: result.expiresAt,
+      oidcIssuer: result.issuer,
+      oidcClientId: result.clientId,
+      oidcResource: result.resource,
       email: result.email,
       url: '',
       displayName: result.displayName || t('provider.yunle'),
-      spaceKey: spaces[0]?.spaceKey || '',
+      spaceKey: returnSpace,
     })
     clearWalineClientSession()
     commentStore.resetComments()
     commentStore.setSpaces(spaces)
-    await router.replace('/dashboard')
+    commentStore.setSelectedSpaceKey(returnSpace, { silent: true })
+    await router.replace(returnSpace
+      ? {
+          path: '/dashboard',
+          query: { space: returnSpace },
+        }
+      : '/dashboard')
     toast.success(t('message.login_success'))
   }
   catch (err) {

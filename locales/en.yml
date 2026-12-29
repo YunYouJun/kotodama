@@ -123,7 +123,19 @@ dashboard:
   status_updated: Comment status updated
   reply_sent: Reply sent
   space: Space
-  all_spaces: All spaces
+  all_spaces: All apps
+  switch_space: Switch app space
+  all_spaces_desc: View comments across {count} apps
+  search_spaces: Search apps or space keys…
+  no_spaces: No managed comment spaces
+  space_kind_app: Apps
+  space_kind_blog: Blogs
+  space_kind_site: Sites
+  space_kind_cms: CMS
+  waiting_short: '{count} waiting'
+  reported_count: '{count} reported'
+  role_viewer: Read-only
+  filter_by_space: Filter comments in "{name}"
   page_info: Page {page} of {total}
   author: Author
   content: Content
@@ -152,6 +164,7 @@ message:
   password_not_same: Two inputs don't match!
   input_new_password: Please input new password
   input_password_again: Please input the password again
+  session_expired: Session expired. Please sign in again.
 
 user:
   subtitle: Manage your Waline profile details and password

@@ -23,7 +23,8 @@ function getAuthorHref(link?: string) {
 }
 
 onBeforeMount(() => {
-  commentStore.fetchCommentList()
+  if (uStore.token && uStore.serverURL)
+    commentStore.fetchCommentList()
 })
 
 watch(
@@ -45,7 +46,14 @@ const displayedData = computed(() => {
   if (!searchContent)
     return list
 
-  const fields: (keyof CommentItem)[] = ['mail', 'ip', 'nick', 'comment', 'url']
+  const fields: (keyof CommentItem)[] = [
+    'mail',
+    'ip',
+    'nick',
+    'comment',
+    'url',
+    'spaceKey',
+  ]
   return list.filter(data =>
     fields.some(field => String(data[field] || '').toLowerCase().includes(searchContent)),
   )
@@ -120,7 +128,7 @@ function resetFilters() {
           <div class="flex items-center gap-2.5">
             <YlfAvatar
               size="sm"
-              :src="getAvatarUrl(item.mail || '')"
+              :src="item.avatar || getAvatarUrl(item.mail || '')"
               :alt="item.nick"
               :fallback="(item.nick || '?').slice(0, 1).toUpperCase()"
             />

@@ -66,6 +66,9 @@ export interface ProviderSession {
   serverURL: string
   token: string
   spaceKey?: string
+  getAccessToken?: () => Promise<string>
+  refreshAccessToken?: () => Promise<string | null>
+  onAuthExpired?: () => void
 }
 
 export interface ProviderListQuery {

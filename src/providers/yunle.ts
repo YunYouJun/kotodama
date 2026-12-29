@@ -148,38 +148,88 @@ function normalizeBaseUrl(raw: string): string {
   return raw.trim().replace(/\/+$/, '')
 }
 
+interface YunleAuthContext {
+  token: string
+  getAccessToken?: () => Promise<string>
+  refreshAccessToken?: () => Promise<string | null>
+  onAuthExpired?: () => void
+}
+
 async function yunleRequest<T>(
   baseUrl: string,
-  token: string,
+  auth: string | YunleAuthContext,
   path: string,
   init: RequestInit = {},
   signal?: AbortSignal,
 ): Promise<T> {
-  const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type'))
-    headers.set('Content-Type', 'application/json')
-  if (token)
-    headers.set('Authorization', `Bearer ${token}`)
+  const ctx: YunleAuthContext = typeof auth === 'string'
+    ? { token: auth }
+    : auth
 
-  const res = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, {
-    ...init,
-    headers,
-    signal,
-  })
+  const execute = async (bearerToken: string): Promise<Response> => {
+    const headers = new Headers(init.headers)
+    if (init.body && !headers.has('Content-Type'))
+      headers.set('Content-Type', 'application/json')
+    if (bearerToken)
+      headers.set('Authorization', `Bearer ${bearerToken}`)
+    else
+      headers.delete('Authorization')
+
+    return await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, {
+      ...init,
+      headers,
+      signal,
+    })
+  }
+
+  const initialToken = ctx.getAccessToken
+    ? await ctx.getAccessToken()
+    : ctx.token
+
+  let res = await execute(initialToken)
+  if (res.status === 401 && ctx.refreshAccessToken) {
+    const refreshedToken = await ctx.refreshAccessToken()
+    if (refreshedToken) {
+      res = await execute(refreshedToken)
+    }
+    else {
+      ctx.onAuthExpired?.()
+      const text = await res.text()
+      const payload = text
+        ? safeParseJsonObject(text)
+        : null
+      throw new Error(extractErrorMessage(payload, res.status))
+    }
+  }
+
   const text = await res.text()
   const payload = text
-    ? JSON.parse(text) as Record<string, unknown>
+    ? safeParseJsonObject(text)
     : null
   if (!res.ok) {
-    const code = typeof payload?.error === 'string'
-      ? payload.error
-      : ''
-    const message = typeof payload?.message === 'string'
-      ? payload.message
-      : (code || `HTTP ${res.status}`)
-    throw new Error(message)
+    if (res.status === 401)
+      ctx.onAuthExpired?.()
+    throw new Error(extractErrorMessage(payload, res.status))
   }
   return payload as T
+}
+
+function safeParseJsonObject(text: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(text) as Record<string, unknown>
+  }
+  catch {
+    return null
+  }
+}
+
+function extractErrorMessage(payload: Record<string, unknown> | null, status: number): string {
+  const code = typeof payload?.error === 'string'
+    ? payload.error
+    : ''
+  return typeof payload?.message === 'string'
+    ? payload.message
+    : (code || `HTTP ${status}`)
 }
 
 function mapStatus(raw: string): CommentStatus {
@@ -202,7 +252,12 @@ export async function verifyYunleAccess(serverURL: string, token: string): Promi
 
 export function createYunleProvider(session: ProviderSession): KotodamaProvider {
   const baseUrl = normalizeBaseUrl(session.serverURL)
-  const token = session.token
+  const auth: YunleAuthContext = {
+    token: session.token,
+    getAccessToken: session.getAccessToken,
+    refreshAccessToken: session.refreshAccessToken,
+    onAuthExpired: session.onAuthExpired,
+  }
 
   return {
     kind: 'yunle',
@@ -210,7 +265,7 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
     async listSpaces(signal) {
       const res = await yunleRequest<{ spaces: ManagedSpaceSummary[] }>(
         baseUrl,
-        token,
+        auth,
         '/v1/comments/manage/spaces',
         { method: 'GET' },
         signal,
@@ -223,7 +278,9 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
         pageSize: '20',
         status: query.filter.status,
       })
-      const spaceKey = query.spaceKey ?? session.spaceKey
+      const spaceKey = (query.spaceKey !== undefined
+        ? query.spaceKey
+        : (session.spaceKey ?? '')).trim()
       if (spaceKey)
         params.set('spaceKey', spaceKey)
       if (query.filter.keyword.trim())
@@ -250,13 +307,15 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
           }
           spaceKey: string
           canonicalKey: string
+          threadTitle?: string | null
+          reportCount?: number
         }>
         page: number
         pageSize: number
         totalPages: number
         waitingCount: number
         spamCount: number
-      }>(baseUrl, token, `/v1/comments/manage/inbox?${params.toString()}`, { method: 'GET' }, signal)
+      }>(baseUrl, auth, `/v1/comments/manage/inbox?${params.toString()}`, { method: 'GET' }, signal)
 
       const data: CommentItem[] = raw.items.map(row => ({
         objectId: row.comment.id,
@@ -268,7 +327,10 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
         rid: row.comment.rootId ?? '',
         status: mapStatus(row.comment.status),
         ua: row.comment.uaSummary ?? '',
-        addr: row.comment.ipRegion ?? row.spaceKey,
+        addr: row.comment.ipRegion ?? '',
+        spaceKey: row.spaceKey,
+        threadTitle: row.threadTitle ?? '',
+        reportCount: row.reportCount ?? 0,
         url: row.canonicalKey,
         nick: row.comment.guestNick ?? '匿名',
         mail: row.comment.guestEmail ?? '',
@@ -292,7 +354,7 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
     async updateComment(id, patch) {
       await yunleRequest(
         baseUrl,
-        token,
+        auth,
         `/v1/comments/manage/comments/${encodeURIComponent(id)}`,
         {
           method: 'PATCH',
@@ -313,7 +375,7 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
     async replyComment(id, contentMd) {
       await yunleRequest(
         baseUrl,
-        token,
+        auth,
         `/v1/comments/manage/comments/${encodeURIComponent(id)}/reply`,
         {
           method: 'POST',
@@ -324,7 +386,7 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
     async deleteComment(id) {
       await yunleRequest(
         baseUrl,
-        token,
+        auth,
         `/v1/comments/manage/comments/${encodeURIComponent(id)}`,
         {
           method: 'PATCH',
@@ -335,7 +397,7 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
     async importWalineDump(spaceKey, dump, options = {}) {
       return await yunleRequest<YunleImportResult>(
         baseUrl,
-        token,
+        auth,
         `/v1/comments/manage/spaces/${encodeURIComponent(spaceKey)}/import`,
         {
           method: 'POST',
@@ -352,7 +414,7 @@ export function createYunleProvider(session: ProviderSession): KotodamaProvider 
     async exportSpace(spaceKey) {
       return await yunleRequest<unknown>(
         baseUrl,
-        token,
+        auth,
         `/v1/comments/manage/spaces/${encodeURIComponent(spaceKey)}/export`,
         { method: 'GET' },
       )

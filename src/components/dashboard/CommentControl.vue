@@ -53,11 +53,48 @@ const statusBadgeVariant = computed(() => {
 
 const statusLabel = computed(() => t(`status.${props.item.status}`))
 
+const spaceKindIcons: Record<string, string> = {
+  app: 'i-ri-apps-2-line',
+  blog: 'i-ri-article-line',
+  site: 'i-ri-global-line',
+  cms: 'i-ri-layout-masonry-line',
+}
+
+const resolvedSpace = computed(() =>
+  props.item.spaceKey
+    ? commentStore.spaces.find(space => space.spaceKey === props.item.spaceKey)
+    : undefined,
+)
+
+const showSpaceChip = computed(() =>
+  uStore.provider === 'yunle' && !commentStore.selectedSpaceKey && Boolean(props.item.spaceKey),
+)
+
+const spaceChipLabel = computed(() =>
+  resolvedSpace.value?.name || props.item.spaceKey || '',
+)
+
+const spaceChipIcon = computed(() =>
+  spaceKindIcons[resolvedSpace.value?.kind || ''] || 'i-ri-apps-2-line',
+)
+
+function filterToCommentSpace() {
+  if (props.item.spaceKey)
+    commentStore.selectedSpaceKey = props.item.spaceKey
+}
+
 async function reconcileCommentList(actedPage: number) {
   const remaining = commentStore.commentListInfo?.data.length || 0
   if (commentStore.currentPage === actedPage && remaining <= 1 && commentStore.currentPage > 1)
     commentStore.currentPage -= 1
-  await commentStore.fetchCommentList()
+  await Promise.all([
+    commentStore.fetchCommentList(),
+    ...(commentStore.capabilities.spaces
+      ? [
+          commentStore.fetchSpaces(),
+        ]
+      : []),
+  ])
 }
 
 async function triggerDeleteComment(id: string) {
@@ -243,6 +280,25 @@ const controlItems = computed(() => [
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-fg-muted">
       <YlfBadge :variant="statusBadgeVariant" appearance="soft">
         {{ statusLabel }}
+      </YlfBadge>
+
+      <button
+        v-if="showSpaceChip"
+        type="button"
+        class="inline-flex items-center gap-1 border border-border rounded-full bg-surface-inset px-2 py-0.5 text-xs text-fg-muted font-medium transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
+        :title="t('dashboard.filter_by_space', { name: spaceChipLabel })"
+        @click="filterToCommentSpace"
+      >
+        <span :class="spaceChipIcon" class="flex-none text-xs" aria-hidden="true" />
+        <span class="max-w-36 truncate">{{ spaceChipLabel }}</span>
+      </button>
+
+      <YlfBadge
+        v-if="(item.reportCount ?? 0) > 0"
+        variant="danger"
+        appearance="soft"
+      >
+        {{ t('dashboard.reported_count', { count: item.reportCount }) }}
       </YlfBadge>
 
       <span class="inline-flex items-center gap-1" :title="t('dashboard.createdAt')">

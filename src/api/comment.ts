@@ -38,6 +38,10 @@ export type CommentItem = {
   addr?: string
   os?: string
   browser?: string
+  avatar?: string
+  spaceKey?: string
+  threadTitle?: string
+  reportCount?: number
   /**
    * 文章链接
    */

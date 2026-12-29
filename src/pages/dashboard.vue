@@ -6,6 +6,7 @@ import { useUserStore } from '~/stores/user'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const uStore = useUserStore()
 const commentStore = useCommentStore()
 
@@ -20,6 +21,76 @@ const serverHost = computed(() => {
     return uStore.serverURL
   }
 })
+
+function resolveQuerySpace(): string {
+  return typeof route.query.space === 'string'
+    ? route.query.space.trim()
+    : ''
+}
+
+function redirectToLogin() {
+  const provider = route.query.provider === 'waline'
+    ? 'waline'
+    : (route.query.provider === 'yunle' || uStore.provider === 'yunle'
+        ? 'yunle'
+        : 'waline')
+  const space = resolveQuerySpace()
+  void router.replace({
+    path: '/login',
+    query: {
+      provider,
+      ...(space
+        ? { space }
+        : {}),
+    },
+  })
+}
+
+if (uStore.token && uStore.provider === 'yunle') {
+  const querySpace = resolveQuerySpace()
+  if (querySpace)
+    commentStore.setSelectedSpaceKey(querySpace, { silent: true })
+  else if (route.query.provider === 'yunle')
+    commentStore.setSelectedSpaceKey('', { silent: true })
+}
+
+onMounted(() => {
+  if (!uStore.token)
+    redirectToLogin()
+})
+
+watch(() => commentStore.authExpiredTick, () => {
+  redirectToLogin()
+})
+
+watch(() => commentStore.selectedSpaceKey, (next) => {
+  if (typeof window === 'undefined' || !uStore.token || uStore.provider !== 'yunle')
+    return
+  const current = resolveQuerySpace()
+  if (current === next)
+    return
+  const nextQuery = { ...route.query }
+  if (next)
+    nextQuery.space = next
+  else
+    delete nextQuery.space
+  void router.replace({ query: nextQuery })
+})
+
+watch(() => route.query.space, () => {
+  if (!uStore.token || uStore.provider !== 'yunle')
+    return
+  const next = resolveQuerySpace()
+  if (next !== commentStore.selectedSpaceKey)
+    commentStore.setSelectedSpaceKey(next)
+})
+
+async function handleRefresh() {
+  await Promise.all([
+    commentStore.fetchSpaces(),
+    commentStore.fetchCommentList(),
+  ])
+}
 </script>
 
 <template>
@@ -33,7 +104,8 @@ const serverHost = computed(() => {
           <h1 class="text-2xl text-fg font-bold font-heading">
             {{ t('dashboard.title') }}
           </h1>
-          <YlfBadge variant="neutral">
+          <SpaceSwitcher v-if="commentStore.capabilities.spaces" />
+          <YlfBadge v-else variant="neutral">
             <span>{{ uStore.provider === 'yunle' ? t('provider.yunle') : 'Waline' }}</span>
           </YlfBadge>
           <YlfBadge v-if="serverHost" variant="neutral">
@@ -52,7 +124,7 @@ const serverHost = computed(() => {
           variant="secondary"
           size="sm"
           :loading="commentStore.loading"
-          @click="commentStore.fetchCommentList()"
+          @click="handleRefresh"
         >
           <template #icon>
             <span v-if="!commentStore.loading" class="i-ri-refresh-line" />
