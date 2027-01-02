@@ -1,0 +1,1 @@
+import{Sn as e,T as t,wt as n}from"./app-NhZNQfV5.js";function r(r){let i=t({dir:e(`ltr`)});return n(()=>r?.value||i.dir?.value||`ltr`)}export{r as t};

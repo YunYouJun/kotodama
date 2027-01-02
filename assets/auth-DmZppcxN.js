@@ -1,0 +1,1 @@
+import{n}from"./axios-DABFgbum.js";import{t}from"./user-Du2hgjgj.js";import{Z as e}from"./app-NhZNQfV5.js";async function r(t,e){return await n.post(`/token`,t,e?{baseURL:e}:void 0)}function i(){t().clearToken(),e()}async function a(t,e){return await n.post(`/user`,t,e?{baseURL:e}:void 0)}export{i as n,a as r,r as t};
